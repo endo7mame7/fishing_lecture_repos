@@ -88,6 +88,11 @@ const Art = (() => {
         for (let i = 0; i < 6; i++) {
           pat += `<circle cx="${cx - rx * 0.1 + i * rx * 0.13}" cy="${cy - ry * 0.05}" r="3.2" fill="${f.patColor}"/>`;
         }
+      } else if (f.pattern === 'bands') {
+        for (let i = 0; i < 5; i++) {
+          const x = cx - rx * 0.62 + i * rx * 0.3;
+          pat += `<rect x="${x - 6}" y="${cy - ry}" width="12" height="${ry * 2}" fill="${f.patColor}" opacity=".85"/>`;
+        }
       } else if (f.pattern === 'blotch') {
         pat = `<ellipse cx="${cx - rx * 0.35}" cy="${cy - ry * 0.3}" rx="14" ry="9" fill="${f.patColor}" opacity=".6"/>
                <ellipse cx="${cx + rx * 0.05}" cy="${cy - ry * 0.45}" rx="12" ry="8" fill="${f.patColor}" opacity=".6"/>

@@ -36,11 +36,13 @@ const FP = {
     <linearGradient id="fpRodG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2f6fb0"/><stop offset="1" stop-color="#1d4a78"/></linearGradient>
   </defs>
   <rect x="-2000" width="4800" height="152" fill="url(#fpSky)"/>
-  <circle cx="120" cy="60" r="30" fill="#ffd54a"/><circle cx="120" cy="60" r="44" fill="#ffd54a" opacity=".25"/>
+  <g class="sky-stars"></g>
+  <g class="sun"><circle cx="120" cy="60" r="30" fill="#ffd54a"/><circle cx="120" cy="60" r="44" fill="#ffd54a" opacity=".25"/></g>
   <g fill="#fff" opacity=".9" class="cloud"><ellipse cx="560" cy="60" rx="50" ry="15"/><ellipse cx="590" cy="48" rx="28" ry="16"/></g>
   <path d="M600 152 Q640 128 690 152 Z" fill="#7cc58a"/><path d="M660 152 Q690 136 730 152 Z" fill="#62b072"/>
   <rect x="-2000" y="150" width="4800" height="300" fill="url(#fpSea)"/>
   <g class="fp-waves" stroke="#fff" stroke-opacity=".45" stroke-width="2" fill="none" stroke-linecap="round">${waves}</g>
+  <rect class="dark" x="-2000" width="4800" height="450" fill="#000a28" opacity="0"/>
   <g id="fpSpot"></g>
   <g id="fpTarget"></g>
   <g id="fpJump"></g>
@@ -80,7 +82,8 @@ const TP = {
     <linearGradient id="tpSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa6dc"/><stop offset="1" stop-color="#1d6fb8"/></linearGradient>
   </defs>
   <rect x="-2000" width="4800" height="180" fill="url(#tpSky)"/>
-  <circle cx="660" cy="70" r="30" fill="#ffd54a"/>
+  <g class="sky-stars"></g>
+  <g class="sun"><circle cx="660" cy="70" r="30" fill="#ffd54a"/></g>
   <g fill="#fff" opacity=".9" class="cloud"><ellipse cx="220" cy="70" rx="50" ry="15"/><ellipse cx="250" cy="58" rx="28" ry="16"/></g>
   <path d="M80 178 Q130 150 190 178 Z" fill="#7cc58a"/>
   <rect x="-2000" y="176" width="4800" height="170" fill="url(#tpSea)"/>
@@ -112,6 +115,7 @@ const TP = {
   <path id="tpLine" fill="none" stroke="#f4f4f4" stroke-width="1.5"/>
   <circle cx="446" cy="264" r="9" fill="#f2c49b"/>
   <g id="tpPeople"></g>
+  <rect class="dark" x="-2000" width="4800" height="800" fill="#000a28" opacity="0"/>
   <g id="tpFx"></g>
 </svg>`;
   },
@@ -173,6 +177,8 @@ Scenes.fishing = {
       <div class="wipe" hidden><div class="wipe-in">${Art.seaScene()}</div><span class="wipe-lbl">🔍 うみの なか</span><span class="wipe-depth"></span></div>
       <div class="reel-panel" hidden>${REEL_PANEL}</div>
       <div class="cast-steps"></div>
+      <div class="rain" hidden></div>
+      <div class="flash" hidden></div>
       <div class="sea-hud">きょう 🐟 ${Today.fish}ひき${Today.junk ? ` ・ 🗑️ ${Today.junk}こ` : ''}</div>`;
 
     const NS = 'http://www.w3.org/2000/svg';
@@ -219,6 +225,32 @@ Scenes.fishing = {
     const leader = document.createElementNS(NS, 'path');
     leader.setAttribute('stroke', '#3c3c3c'); leader.setAttribute('stroke-width', '1.2'); leader.setAttribute('fill', 'none');
     wLine.parentNode.insertBefore(leader, wLine);
+
+    /* ── じかんと てんきで みためを かえる ── */
+    const SKY = { morning: ['#ffb88c', '#ffe8c7'], day: ['#7cc8f7', '#e3f6ff'], evening: ['#ff7a4c', '#ffd29a'], night: ['#0b1736', '#23365f'] };
+    const SEA = { morning: ['#5a9fd0', '#1f5f9a'], day: ['#4aa6dc', '#16609f'], evening: ['#4a7fae', '#1c4a78'], night: ['#16325a', '#08182e'] };
+    const DARK = { morning: 0.05, day: 0, evening: 0.15, night: 0.5 };
+    const applyLook = () => {
+      const time = Trip.time, w = Trip.weather;
+      let sky = SKY[time];
+      if (w === 'cloudy' || w === 'rain') sky = time === 'night' ? ['#141c2c', '#2a3346'] : (w === 'rain' ? ['#7f8fa0', '#c2ccd6'] : ['#9fb3c4', '#dfe6ec']);
+      const setGrad = (svg, id, c) => { const st2 = svg.querySelectorAll(`#${id} stop`); if (st2.length >= 2) { st2[0].setAttribute('stop-color', c[0]); st2[1].setAttribute('stop-color', c[1]); } };
+      [[fpSvg, 'fpSky', 'fpSea'], [tpSvg, 'tpSky', 'tpSea'], [wSvg, 'skyG', 'seaG']].forEach(([v, a, b]) => { setGrad(v, a, sky); setGrad(v, b, SEA[time]); });
+      [fpSvg, tpSvg].forEach(v => {
+        const sun = v.querySelector('.sun');
+        sun.style.display = (w === 'cloudy' || w === 'rain') ? 'none' : '';
+        sun.querySelectorAll('circle').forEach(c => c.setAttribute('fill', time === 'night' ? '#fff6c8' : time === 'evening' ? '#ff9a3c' : '#ffd54a'));
+        v.querySelector('.dark').setAttribute('opacity', DARK[time]);
+        v.querySelector('.sky-stars').innerHTML = time === 'night' && w !== 'cloudy' && w !== 'rain'
+          ? Array.from({ length: 40 }, (_, i) => `<circle cx="${((i * 137) % 1600) - 400}" cy="${(i * 53) % 140 + 5}" r="${1 + (i % 3) * 0.6}" fill="#fff" opacity="${0.5 + (i % 4) * 0.12}"/>`).join('')
+          : '';
+      });
+      wSvg.style.filter = time === 'night' ? 'brightness(.65)' : time === 'evening' ? 'brightness(.9)' : '';
+      q$('.rain').hidden = w !== 'rain';
+      st.classList.toggle('windy', w === 'wind');
+      Bgm.ambient('waves', true);
+      Bgm.ambient('rain', w === 'rain');
+    };
 
     /* ── つりばの せってい ── */
     const spotD = isDrop ? 0.08 : 0.4 + Math.random() * 0.45;
@@ -456,7 +488,7 @@ Scenes.fishing = {
       const steps = isDrop ? ['① ベールを おろす', '② したに スワイプで おとす'] : ['① ベールを おろす', '② うしろを みて なげる'];
       setSteps(steps, 0);
       App.say(s.first
-        ? 'まずは リールの ベール（はりがね）を おろそう。\nリールの えを したに スワイプしてね。'
+        ? `${TIMES[Trip.time].icon}${TIMES[Trip.time].name}の つり! ${WEATHERS[Trip.weather].say}\nまずは リールの ベール（はりがね）を したに スワイプして おろそう。`
         : 'もういちど なげよう! まずは ベールを おろしてね。', 'wow');
       reelPanel('down', () => {
         s.phase = 'tp-cast';
@@ -487,6 +519,8 @@ Scenes.fishing = {
       if (danger()) {
         s.people.forEach(p => { if (Math.abs(p.x - 400) < 150) p.stop = 1.4; });
         s.waitClear = true;
+        Voice.speak('わっ! あぶない!', { who: 'passer' });
+        App.queueNext = true;
         s.swing = -25;
         App.after(300, () => { s.swing = 0; });
         Sfx.oops();
@@ -496,6 +530,8 @@ Scenes.fishing = {
       const H = st.clientHeight || 400, W = st.clientWidth || 800;
       const power = Math.max(0.05, Math.min(1, 0.6 * up / (H * 0.6) + 0.4 * (up / dt) / 2.2));
       s.lat = Math.max(-1, Math.min(1, dx / (W * 0.3)));
+      s.windShift = Trip.weather === 'wind' ? (Math.random() < 0.5 ? -1 : 1) * (0.2 + Math.random() * 0.25) : 0;
+      s.lat = Math.max(-1, Math.min(1, s.lat + s.windShift));
       s.landD = 0.12 + 0.86 * power;
       s.bx = PIER + s.landD * SPAN;
       s.q = Math.max(0, Math.min(1, 1 - Math.hypot((s.landD - spotD) * 2.5, (s.lat - spotLat) * 1.4)));
@@ -531,9 +567,9 @@ Scenes.fishing = {
       Sfx.splash();
       const tp = isDrop ? { x: 520, y: 336 } : TP.pos(s.landD, s.lat);
       ring(tpFx, tp.x, tp.y, 30, 7);
-      let msg = '';
+      let msg = s.windShift ? `かぜで ${s.windShift > 0 ? 'みぎ' : 'ひだり'}に ながされた!\n` : '';
       if (!isDrop) {
-        if (s.q > 0.75) { msg = 'どんぴしゃ! ポイントに はいったよ!'; Sfx.good(); addText(tpFx, 'どんぴしゃ!', tp.x, tp.y - 40, 'big'); }
+        if (s.q > 0.75) { msg += 'どんぴしゃ! ポイントに はいったよ!'; Sfx.good(); addText(tpFx, 'どんぴしゃ!', tp.x, tp.y - 40, 'big'); }
         else {
           // どっちに ずれたか おしえる
           const tips = [];
@@ -541,7 +577,7 @@ Scenes.fishing = {
           else if (s.landD < spotD - 0.08) tips.push('ちかすぎたよ。もっと ながく シュッと スワイプしよう');
           if (s.lat > spotLat + 0.25) tips.push('みぎに ずれたよ');
           else if (s.lat < spotLat - 0.25) tips.push('ひだりに ずれたよ');
-          msg = (s.q > 0.35 ? 'おしい! ポイントの ちかくだよ。' : 'ポイントから はなれちゃった。') + (tips.length ? '\n' + tips.join('。') + '。' : '');
+          msg += (s.q > 0.35 ? 'おしい! ポイントの ちかくだよ。' : 'ポイントから はなれちゃった。') + (tips.length ? '\n' + tips.join('。') + '。' : '');
         }
       }
       s.first = false;
@@ -695,7 +731,9 @@ Scenes.fishing = {
     });
 
     /* ── いとが きれる・バレる ── */
+    const seaBgm = () => Bgm.play(Trip.time === 'night' ? 'night' : 'sea');
     const lineBreak = why => {
+      seaBgm();
       s.round++;
       s.phase = 'broken';
       s.bend = 0;
@@ -713,6 +751,7 @@ Scenes.fishing = {
     };
 
     const barashi = () => {
+      seaBgm();
       s.round++;
       s.phase = 'bara';
       s.hold = false;
@@ -737,7 +776,8 @@ Scenes.fishing = {
       s.target = pickFish();
       s.fishSt = 'away';
       s.side = Math.random() < 0.5 ? -1 : 1;
-      s.approachT = s.t + (delay + Math.random() * 2) * (1.4 - 0.7 * s.q);
+      s.approachT = s.t + (delay + Math.random() * 2) * (1.4 - 0.7 * s.q)
+        * TIMES[Trip.time].bite * WEATHERS[Trip.weather].bite * (Shop.has('bait') ? 0.6 : 1);
       s.tgtPos = { x: s.bx + 150 * s.side, y: baitPos().y + 10 };
       const f = s.target, k = 0.13 + (f.size[1] / 400);
       tgtImg.innerHTML = `<g transform="scale(${k.toFixed(3)})"><svg x="-107" y="-68" width="214" height="136" viewBox="0 0 214 136">${Art.fish(f).replace(/^\s*<svg[^>]*>|<\/svg>\s*$/g, '')}</svg></g>`;
@@ -767,10 +807,106 @@ Scenes.fishing = {
       s.hinted.far = false; // なげるたびに「とおい」ヒントを だせるように
       newTarget(first ? 2 : 1.2);
       modeControls();
-      if (first) {
+      maybeEvent();
+      if (first && Trip.time === 'night' && !Shop.has('kemi')) {
+        App.say(`くらくて ${useBobber ? 'ウキ' : 'さおさき'}が よく みえないね… ワイプを よく みて あわせよう。\nおみせで ケミホタルを かうと、ひかって みえるよ。`, 'think');
+      } else if (first) {
         App.say('ワイプを みていてね。さかなが よってきて「つんつん」と つつくよ。\nそのあと「ぱくっ!」と たべた しゅんかんに あわせよう! はやすぎても おそすぎても にげちゃうよ。', 'wow');
       }
     };
+
+    /* ═════ てんきや うみの へんか（ときどき おきる） ═════
+       ただしい こうどうを えらぶと ほめられて コインが もらえる */
+    const EVENTS = {
+      wave: {
+        ok: () => true,
+        say: 'たいへん! なみが たかく なってきた! どうする?',
+        good: { label: '🏃 あんぜんな ところへ にげる', say: 'せいかい! たかい なみは うみに さらわれて あぶない。ていぼうの さきから はなれて、おさまるまで まとう。', coin: 20 },
+        bad: { label: '🎣 つりを つづける', say: 'あぶない! なみを かぶっちゃった! たかい なみの ときは すぐ にげようね。' },
+        after: 'wait',
+      },
+      thunder: {
+        ok: () => Trip.weather === 'cloudy' || Trip.weather === 'rain',
+        say: 'ゴロゴロ… かみなりの おとが したよ! どうする?',
+        good: { label: '🏠 すぐ かえる', say: 'せいかい! ながい つりざおには かみなりが おちやすい。すぐ やめて かえろうね。', coin: 30 },
+        bad: { label: '🎣 もうすこし つる', say: 'だめだよ! つりざおに かみなりが おちたら たいへん。すぐ かえろう!' },
+        after: 'home',
+      },
+      rain: {
+        ok: () => Trip.weather === 'sunny' || Trip.weather === 'cloudy',
+        say: 'あめが ふってきた! あしもとが すべりやすく なるよ。どうする?',
+        good: { label: '🚶 ゆっくり あるく', say: 'そうだね! あめの ひは すべらないように ゆっくり。それに あめの ひは さかなが よく たべるよ!', coin: 10 },
+        bad: { label: '🏃 いそいで はしる', say: 'すべって ころんじゃう! あめの ひは ゆっくり あるこうね。' },
+        after: 'resume', weather: 'rain',
+      },
+      wind: {
+        ok: () => !isDrop && Trip.weather !== 'wind',
+        say: 'かぜが つよく なってきた! なげる ときは どうする?',
+        good: { label: '👀 まわりを よく みて なげる', say: 'せいかい! かぜで しかけが ながされるから、まわりに ひとが いないか よく みてね。', coin: 10 },
+        bad: { label: '💨 おもいきり なげる', say: 'かぜで しかけが ながされて、となりの ひとに あたっちゃうかも。まわりを よく みようね。' },
+        after: 'resume', weather: 'wind',
+      },
+    };
+    s.eventsDone = {};
+    const maybeEvent = () => {
+      if (s.eventSched || Math.random() > 0.3) return;
+      const kinds = Object.keys(EVENTS).filter(k => !s.eventsDone[k] && EVENTS[k].ok());
+      if (!kinds.length) return;
+      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      s.eventSched = true;
+      const r = s.round;
+      App.after(2500 + Math.random() * 3000, () => {
+        s.eventSched = false;
+        if (s.phase === 'mode' && !s.sub && s.round === r && s.fishSt !== 'near') runEvent(kind);
+      });
+    };
+    const runEvent = kind => {
+      const ev = EVENTS[kind];
+      s.eventsDone[kind] = true;
+      s.round++;
+      s.phase = 'event';
+      s.eat = null;
+      s.fishSt = 'away';
+      // みため
+      if (kind === 'wave') { st.classList.add('big-waves'); Sfx.wave(); App.after(700, () => Sfx.wave()); }
+      if (kind === 'thunder') { lightning(); }
+      if (kind === 'rain') { Trip.weather = 'rain'; applyLook(); }
+      if (kind === 'wind') { Trip.weather = 'wind'; applyLook(); Sfx.noise(1.2, 0.12, 300); }
+      App.say(ev.say, 'think');
+      const choose = good => {
+        const c = good ? ev.good : ev.bad;
+        if (good) { Sfx.good(); Shop.add(c.coin); fpText(`🪙 +${c.coin}`, 430, 150, 'big'); }
+        else { Sfx.oops(); if (kind === 'wave') { fpSplash(14); flash('#bfe6ff'); } if (kind === 'thunder') lightning(); }
+        App.say(c.say + (good ? `\\nごほうびに ${c.coin}コイン!` : ''), good ? 'wow' : 'think');
+        App.setControls();
+        if (ev.after === 'home') {
+          App.after(3500, () => App.go('title'));
+        } else if (ev.after === 'wait') {
+          App.after(3200, () => {
+            App.say('……なみが おさまるのを まっているよ。', 'think');
+            App.after(2500, () => {
+              st.classList.remove('big-waves');
+              App.say('なみが おさまったね! もどって つりを つづけよう。', 'wow');
+              App.after(1500, () => recast());
+            });
+          });
+        } else {
+          App.after(2600, () => { s.phase = 'mode'; newTarget(1.5); modeControls(); });
+        }
+      };
+      App.setControls(...shuffle([
+        App.btn(ev.good.label, { cls: 'big', onClick: () => choose(true) }),
+        App.btn(ev.bad.label, { cls: 'big', onClick: () => choose(false) }),
+      ]));
+    };
+    const flash = color => {
+      const f = q$('.flash');
+      f.style.background = color;
+      f.hidden = false;
+      f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+      App.after(700, () => { f.hidden = true; });
+    };
+    const lightning = () => { flash('#fffbe6'); App.after(250, () => Sfx.thunder()); };
 
     const updateMode = dt => {
       // しかけの うごき
@@ -878,6 +1014,7 @@ Scenes.fishing = {
       s.eat = null;
       s.hold = false;
       s.hookBtn = null;
+      Bgm.play('fight');
       App.setStep(4);
       s.catch = decideCatch();
       s.dist = 100;
@@ -971,17 +1108,17 @@ Scenes.fishing = {
       if (running) {
         s.dist += 3 * dt; // さかなが ひっぱる
         if (waiting) s.tension -= 30 * dt;
-        else s.tension += 85 * r * dt; // あばれている ときに まくと いとが はる
+        else s.tension += 85 * r * dt * (Shop.has('drag') ? 0.75 : 1); // あばれている ときに まくと いとが はる
       } else {
         s.dist -= (16 / Math.sqrt(s.power)) * r * dt;
-        s.tension += (20 + 8 * s.power) * r * dt;
+        s.tension += (20 + 8 * s.power) * r * dt * (Shop.has('drag') ? 0.75 : 1);
         if (r < 0.1) s.tension -= 55 * dt;
       }
       s.tension = Math.min(100, Math.max(0, s.tension));
       s.dist = Math.min(100, s.dist);
       if (s.tension >= 100) {
         s.breakT += dt;
-        if (s.breakT > 0.9) { runHint.hidden = true; lineBreak('fight'); return; }
+        if (s.breakT > (Shop.has('line') ? 1.6 : 0.9)) { runHint.hidden = true; lineBreak('fight'); return; }
       } else {
         s.breakT = Math.max(0, s.breakT - dt);
       }
@@ -1073,7 +1210,7 @@ Scenes.fishing = {
       if (s.phase !== 'net' || !s.net) return;
       s.net.drag = false;
       const fp = landFishPos();
-      if (Math.hypot(s.net.x - fp.x, s.net.y - fp.y) < 70) landed2('すくえた! タモいれ せいこう!');
+      if (Math.hypot(s.net.x - fp.x, s.net.y - fp.y) < (Shop.has('net') ? 100 : 70)) landed2('すくえた! タモいれ せいこう!');
       else { Sfx.oops(); fpText('おしい!', s.net.x, s.net.y - 40, 'small'); }
     });
     const landed2 = msg => {
@@ -1093,6 +1230,13 @@ Scenes.fishing = {
     /* ═════ えがく ═════ */
     const fpLine = fpSvg.querySelector('#fpLine'), fpRod = fpSvg.querySelector('#fpRod'), fpRodTip = fpSvg.querySelector('#fpRodTip');
     const fpRodLine = fpSvg.querySelector('#fpRodLine'), fpBail = fpSvg.querySelector('#fpBail'), fpTarget = fpSvg.querySelector('#fpTarget');
+    // ケミホタル: よるに さおさきが ひかる
+    const fpTipGlow = document.createElementNS(NS, 'circle');
+    fpTipGlow.setAttribute('r', '7');
+    fpTipGlow.setAttribute('fill', '#7dff8a');
+    fpTipGlow.setAttribute('class', 'kemi-glow');
+    fpTipGlow.style.display = Trip.time === 'night' && Shop.has('kemi') && !useBobber ? '' : 'none';
+    fpSvg.querySelector('#fpFx').before(fpTipGlow);
     const drawFP = () => {
       let b = s.bendCur;
       if (s.t < s.shakeUntil) b += Math.sin(s.t * 45) * 0.05;
@@ -1102,6 +1246,8 @@ Scenes.fishing = {
       fpRod.setAttribute('d', `M705 460 Q${(620 + b * 40 + lean * 0.3).toFixed(1)} ${(330 + b * 60).toFixed(1)} ${mx.toFixed(1)} ${my.toFixed(1)}`);
       fpRodTip.setAttribute('d', `M${mx.toFixed(1)} ${my.toFixed(1)} Q${((tip.x + 560) / 2).toFixed(1)} ${(tip.y + 70 + b * 40).toFixed(1)} ${tip.x.toFixed(1)} ${tip.y.toFixed(1)}`);
       fpRodLine.setAttribute('d', `M604 388 L${tip.x.toFixed(1)} ${tip.y.toFixed(1)}`);
+      fpTipGlow.setAttribute('cx', tip.x.toFixed(1));
+      fpTipGlow.setAttribute('cy', tip.y.toFixed(1));
       fpBail.setAttribute('d', s.bailOpen ? 'M-50 -6 Q-30 44 -4 26' : 'M-50 -6 Q-36 -46 -4 -30');
 
       if (s.phase === 'land' || s.phase === 'net' || s.phase === 'landed') {
@@ -1112,7 +1258,7 @@ Scenes.fishing = {
         fpLine.setAttribute('d', `M${tip.x.toFixed(1)} ${tip.y.toFixed(1)} L${fp.x.toFixed(1)} ${(fp.y - 10).toFixed(1)}`);
         fpNet.innerHTML = s.net
           ? `<path d="M${(s.net.x - 160).toFixed(1)} 470 L${(s.net.x - 30).toFixed(1)} ${(s.net.y + 10).toFixed(1)}" stroke="#c9a26b" stroke-width="9" stroke-linecap="round"/>
-             <ellipse cx="${s.net.x.toFixed(1)}" cy="${s.net.y.toFixed(1)}" rx="56" ry="26" fill="rgba(255,255,255,.25)" stroke="#555" stroke-width="5"/>
+             <ellipse cx="${s.net.x.toFixed(1)}" cy="${s.net.y.toFixed(1)}" rx="${Shop.has('net') ? 76 : 56}" ry="${Shop.has('net') ? 34 : 26}" fill="rgba(255,255,255,.25)" stroke="#555" stroke-width="5"/>
              <path d="M${(s.net.x - 50).toFixed(1)} ${s.net.y.toFixed(1)} Q${s.net.x.toFixed(1)} ${(s.net.y + 70).toFixed(1)} ${(s.net.x + 50).toFixed(1)} ${s.net.y.toFixed(1)}" stroke="#777" stroke-width="2" fill="none" stroke-dasharray="4 4"/>`
           : '';
         return;
@@ -1121,7 +1267,9 @@ Scenes.fishing = {
       const lying = s.phase === 'fall' && s.baitY < s.fallTo - 4; // エサが しずむまで ウキは ねている
       if (useBobber && s.phase !== 'reel') {
         const yy = p.y + s.dipCur * p.k * 0.9 + Math.sin(s.t * 2.2) * 1.5 * p.k;
-        fpTarget.innerHTML = `<g transform="translate(${p.x.toFixed(1)} ${yy.toFixed(1)}) scale(${(p.k * 1.4).toFixed(2)}) rotate(${lying ? 80 : 0})" opacity="${s.dipCur > 20 ? 0.35 : 1}">
+        const nightOp = Trip.time === 'night' ? (Shop.has('kemi') ? 1 : 0.18) : 1;
+        fpTarget.innerHTML = (Trip.time === 'night' && Shop.has('kemi') ? `<circle cx="${p.x.toFixed(1)}" cy="${(yy - 26 * p.k * 1.4).toFixed(1)}" r="${(10 * p.k + 4).toFixed(1)}" fill="#7dff8a" opacity="${s.dipCur > 20 ? 0.2 : 0.7}" class="kemi-glow"/>` : '')
+          + `<g transform="translate(${p.x.toFixed(1)} ${yy.toFixed(1)}) scale(${(p.k * 1.4).toFixed(2)}) rotate(${lying ? 80 : 0})" opacity="${(s.dipCur > 20 ? 0.35 : 1) * nightOp}">
             <rect x="-2" y="-24" width="4" height="13" fill="#e53935"/><path d="M-10 0 A10 10 0 0 1 10 0 Z" fill="#e53935"/><path d="M-10 0 A10 10 0 0 0 10 0 Z" fill="#fff" opacity=".5"/></g>
           <ellipse cx="${p.x.toFixed(1)}" cy="${(p.y + 2).toFixed(1)}" rx="${(16 * p.k + 3).toFixed(1)}" ry="${(4 * p.k + 1).toFixed(1)}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/>`;
       } else {
@@ -1208,12 +1356,14 @@ Scenes.fishing = {
       s.bendCur += (s.bend - s.bendCur) * Math.min(1, dt * 10);
       s.dipCur += (s.dip - s.dipCur) * Math.min(1, dt * 14);
       if (s.phase.startsWith('tp') || s.phase === 'wait-recast') drawTP(dt);
+      if ((Trip.time === 'morning' || Trip.time === 'day') && Trip.weather !== 'rain' && Math.random() < dt * 0.05) Sfx.gull();
       if (s.phase === 'fall') updateFall(dt);
       else if (s.phase === 'mode') updateMode(dt);
       else if (s.phase === 'reel') reelUpdate(dt);
       if (!fpLayer.classList.contains('off')) { drawFP(); drawWipe(dt); }
     });
 
+    applyLook();
     tpPhase();
     return () => {
       window.removeEventListener('resize', fit);
@@ -1236,6 +1386,8 @@ Scenes.caught = {
     Save.write();
     Today.fish += multi;
     const first = Save.total() === multi;
+    const coins = fishCoins(fish, size) * multi;
+    Shop.add(coins);
 
     App.stage.classList.add('stage-caught');
     const wrap = h(`
@@ -1243,16 +1395,17 @@ Scenes.caught = {
         <div class="rays"></div>
         ${isNew ? '<div class="badge-new">はじめて!</div>' : ''}
         ${isBest ? '<div class="badge-new best">じこベスト!</div>' : ''}
-        ${fish.rare ? '<div class="badge-rare">レア!</div>' : ''}
+        <div class="badge-rare r${fish.rarity}">${stars(fish.rarity)}<br><small>${RARITY[fish.rarity].label}</small></div>
         ${multi > 1 ? `<div class="badge-multi">${multi}ひき いっぺんに!</div>` : ''}
         <div class="caught-fish">${Art.fish(fish)}</div>
-        <div class="caught-name">${fish.name} <span class="caught-size">📏 ${size}センチ</span></div>
+        <div class="caught-name">${fish.name} <span class="caught-size">📏 ${size}センチ</span> <span class="caught-coin">🪙 +${coins}</span></div>
         <div class="caught-fact">${fish.fact}</div>
       </div>`);
     App.stage.appendChild(wrap);
     confetti(App.stage, 60);
     Sfx.fanfare();
-    App.say(`やったね! ${multi > 1 ? `${fish.name}が ${multi}ひき いっぺんに つれたよ! いちばん おおきいのは ${size}センチ!` : `${size}センチの ${fish.name}が つれたよ!`}${isBest ? '\nじこベスト こうしん!' : ''}\n${fish.fact}`, 'wow');
+    if (fish.rarity >= 4) Sfx.rare();
+    App.say(`${fish.rarity >= 5 ? 'す、すごい! でんせつの さかなだ!\n' : fish.rarity >= 4 ? 'とても めずらしい さかなだよ!\n' : ''}やったね! ${multi > 1 ? `${fish.name}が ${multi}ひき いっぺんに つれたよ! いちばん おおきいのは ${size}センチ!` : `${size}センチの ${fish.name}が つれたよ!`}${isBest ? '\nじこベスト こうしん!' : ''}\n${fish.fact}`, 'wow');
 
     const fishEl = wrap.querySelector('.caught-fish');
     const factEl = wrap.querySelector('.caught-fact');
@@ -1308,6 +1461,7 @@ function caughtControls() {
 function caughtJunk(junk) {
   Save.data.junk = (Save.data.junk || 0) + 1;
   Save.write();
+  Shop.add(5); // ごみを ひろった ごほうび
   Today.junk++;
   App.stage.classList.add('stage-junk');
   const wrap = h(`
@@ -1324,7 +1478,7 @@ function caughtJunk(junk) {
     onClick: () => {
       wrap.querySelector('.junk-ico').classList.add('to-bucket');
       Sfx.good();
-      wrap.appendChild(h(`<div class="medal">🌊 うみを きれいに したよ!<br>ごみ ひろい ${Save.data.junk}こめ</div>`));
+      wrap.appendChild(h(`<div class="medal">🌊 うみを きれいに したよ! 🪙 +5<br>ごみ ひろい ${Save.data.junk}こめ</div>`));
       App.say('きれいな うみを まもったね! えらい!\nつりで でた ごみも、ぜんぶ もってかえろうね。', 'wow');
       caughtControls();
     },

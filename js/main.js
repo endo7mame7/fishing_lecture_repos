@@ -22,9 +22,9 @@ const App = {
     Voice.init();
 
     // さいしょの タッチで おとを ならせるように する
-    document.addEventListener('pointerdown', () => Sfx.ensure(), { passive: true });
+    document.addEventListener('pointerdown', () => { Sfx.ensure(); Bgm.resume(); }, { passive: true });
 
-    $('#guide').addEventListener('click', () => Voice.speak(this.lastSay));
+    $('#guide').addEventListener('click', () => Voice.speak(this.lastSay, { who: this.speaker }));
     $('#home-btn').addEventListener('click', () => { Sfx.click(); this.go('title'); });
 
     const sb = $('#sound-btn');
@@ -35,7 +35,18 @@ const App = {
       if (!on) Voice.stop();
       sb.textContent = on ? '🔊' : '🔇';
       sb.setAttribute('aria-label', on ? 'おとと こえを けす' : 'おとと こえを だす');
+      Bgm.out();
     });
+
+    // BGM だけ けす / だす
+    const mb = $('#bgm-btn');
+    const setBgm = on => {
+      Bgm.setOn(on);
+      mb.classList.toggle('off', !on);
+      mb.setAttribute('aria-label', on ? 'おんがくを けす' : 'おんがくを ながす');
+    };
+    setBgm(Save.data.bgm !== false);
+    mb.addEventListener('click', () => { Save.data.bgm = !Bgm.on; Save.write(); setBgm(Save.data.bgm); });
 
     this.progress.innerHTML = STEPS.map(s =>
       `<li><span class="p-ico">${s.icon}</span><span class="p-lbl">${s.label}</span></li>`).join('');
@@ -54,6 +65,12 @@ const App = {
 
     const scene = Scenes[name];
     document.querySelector('#guide').classList.toggle('clerk', !!scene.clerk);
+    this.speaker = scene.clerk ? 'clerk' : 'bear';
+    // ばめんごとの BGM
+    const BGM = { title: 'title', version: 'title', zukan: 'title', caught: 'title', shop: 'shop', check: 'shop', store: 'shop', prep: 'shop', when: 'travel', travel: 'travel' };
+    if (name === 'fishing') Bgm.play(Trip.time === 'night' ? 'night' : 'sea');
+    else if (BGM[name]) Bgm.play(BGM[name]);
+    if (name !== 'fishing') Bgm.ambientOff();
     this.setStep(scene.step);
     this.cleanup = scene.enter(opts) || null;
   },
@@ -81,7 +98,8 @@ const App = {
     this.bubble.classList.remove('pop');
     void this.bubble.offsetWidth;
     this.bubble.classList.add('pop');
-    Voice.speak(text);
+    Voice.speak(text, { who: this.speaker, queue: this.queueNext });
+    this.queueNext = false;
   },
 
   after(ms, fn) {

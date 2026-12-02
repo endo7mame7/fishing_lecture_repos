@@ -19,35 +19,35 @@ const METHODS = [
     id: 'choinage', name: 'ちょいなげ', art: 'tenbin',
     desc: 'おもりの ついた しかけを かるく なげて、すなの そこに いる さかなを ねらうよ。',
     cast: 'throw', indicator: 'rodtip',
-    fish: ['kisu', 'haze', 'karei', 'tai'],
+    fish: ['kisu', 'haze', 'megochi', 'karei', 'ishimochi', 'kawahagi', 'hirame', 'tai'],
     gear: { rod: 'choinage_rod', rig: 'tenbin', bait: 'aoisome' },
   },
   {
     id: 'sabiki', name: 'サビキづり', art: 'sabiki',
     desc: 'ちいさな はりが たくさん ついた しかけを あしもとに おとして、むれで およぐ さかなを いっぺんに つるよ。',
     cast: 'drop', indicator: 'rodtip',
-    fish: ['aji', 'iwashi', 'saba'],
+    fish: ['aji', 'iwashi', 'sappa', 'saba', 'sodagatsuo'],
     gear: { rod: 'iso_rod', rig: 'sabiki', bait: 'amiebi' },
   },
   {
     id: 'uki', name: 'ウキづり', art: 'uki_shikake',
     desc: 'ウキを うかべて まつよ。ウキが ぐーっと しずんだら さかなの あいず!',
     cast: 'throw', indicator: 'bobber',
-    fish: ['mebaru', 'aji', 'kurodai', 'tai'],
+    fish: ['umitanago', 'mebaru', 'aji', 'mejina', 'kurodai', 'tai', 'ishidai'],
     gear: { rod: 'iso_rod', rig: 'uki_shikake', bait: 'okiami' },
   },
   {
     id: 'lure', name: 'ルアーづり', art: 'jig',
     desc: 'えさの かわりに さかなの かたちの ルアーを なげて、まきながら さかなを さそうよ。',
     cast: 'throw', indicator: 'rodtip',
-    fish: ['kamasu', 'saba', 'suzuki'],
+    fish: ['kamasu', 'saba', 'tachiuo', 'suzuki', 'inada', 'buri'],
     gear: { rod: 'lure_rod', rig: 'leader', bait: 'jig' },
   },
   {
     id: 'saguri', name: 'さぐりづり', art: 'burakuri',
     desc: 'あしもとの いわや ブロックの すきまに しかけを そっと おとして、かくれている さかなを ねらうよ。',
     cast: 'drop', indicator: 'rodtip',
-    fish: ['kasago', 'mebaru', 'ainame'],
+    fish: ['kasago', 'murasoi', 'mebaru', 'ainame', 'ishidai'],
     gear: { rod: 'ana_rod', rig: 'burakuri', bait: 'aoisome' },
   },
 ];
@@ -154,44 +154,84 @@ function pickTip() {
 }
 
 /* ───────── さかな ─────────
-   weight が おおきいほど つれやすい / rare は めったに つれない
-   spiky: とげや はが あって さわるとき ちゅうい
+   rarity: レアど ★1〜★5（おおきいほど でにくい）
+   times:  この じかんだけ でる（なければ いつでも） / boost: この じかんや てんきだと でやすい
+   spiky:  とげや はが あって さわるとき ちゅうい
+   じかん: morning あさ / day ひる / evening ゆうがた / night よる
+   てんき: sunny はれ / cloudy くもり / rain あめ / wind かぜ
 */
-const FISH = [
-  { id: 'haze',   name: 'ハゼ',   body: '#b89a6a', belly: '#efe2c4', fin: '#9c7f52', pattern: 'spots',   patColor: '#7a5f3a', len: 0.85, h: 0.8,  weight: 30,
-    fact: 'すなの うえで じっとしている ちいさな さかな。まんまるの めが かわいいね。' },
-  { id: 'kisu',   name: 'キス',   body: '#e7cdb8', belly: '#fbf3ec', fin: '#d9b79c', pattern: 'none',    patColor: '',        len: 1.15, h: 0.6,  weight: 25,
-    fact: 'すなはまに いる、すきとおった きれいな さかな。' },
-  { id: 'karei',  name: 'カレイ', body: '#8a6d4a', belly: '#f2ead8', fin: '#76593a', pattern: 'spots',   patColor: '#5e4630', len: 0.95, h: 1.25, weight: 10,
-    fact: 'からだが ひらべったくて、すなに かくれるのが じょうず。めが かたほうに よっているよ。' },
-  { id: 'aji',    name: 'アジ',   body: '#7f9fb8', belly: '#e9f0f5', fin: '#c9b95a', pattern: 'line',    patColor: '#e6c84a', len: 1.0,  h: 0.8,  weight: 30,
-    fact: 'みんなで むれを つくって およぐよ。ぎんいろに ぴかぴか ひかるね。' },
-  { id: 'iwashi', name: 'イワシ', body: '#5a7fa8', belly: '#eef3f8', fin: '#7d97b3', pattern: 'dots',    patColor: '#1f2a38', len: 0.95, h: 0.6,  weight: 30,
-    fact: 'おおきな むれで およぐ ちいさな さかな。よこに くろい てんてんが ならんでいるよ。' },
-  { id: 'saba',   name: 'サバ',   body: '#3f8a8c', belly: '#eef4f2', fin: '#2f6d70', pattern: 'stripes', patColor: '#1e4f55', len: 1.1,  h: 0.75, weight: 20,
-    fact: 'せなかの しましま もようが めじるし。とっても はやく およぐよ。' },
-  { id: 'mebaru', name: 'メバル', body: '#5a4a52', belly: '#cdb8b0', fin: '#4a3a42', pattern: 'none',    patColor: '',        len: 0.9,  h: 0.95, weight: 20, eyeBig: true,
-    fact: 'めが とっても おおきいから「メバル」って いうんだよ。' },
-  { id: 'kasago', name: 'カサゴ', body: '#d0573f', belly: '#f3c9a8', fin: '#b8432f', pattern: 'blotch',  patColor: '#9c3322', len: 0.9,  h: 1.0,  weight: 25, spines: true, spiky: true,
-    fact: 'いわの すきまに かくれているよ。とげとげが あるから、さわるときは きをつけてね。' },
-  { id: 'kamasu', name: 'カマス', body: '#9a9a7a', belly: '#f0efe6', fin: '#c9b65a', pattern: 'none',    patColor: '',        len: 1.35, h: 0.45, weight: 30, spiky: true,
-    fact: 'ほそながくて、くちに するどい はが あるよ。さわるときは きをつけてね。' },
-  { id: 'ainame', name: 'アイナメ', body: '#8a5a3a', belly: '#e6c9a8', fin: '#6e4429', pattern: 'blotch', patColor: '#5a3520', len: 1.1,  h: 0.8,  weight: 8, rare: true,
-    fact: 'いわの あいだに すんでいるよ。からだの いろを まわりに あわせて かえられるんだ。' },
-  { id: 'kurodai', name: 'クロダイ', body: '#4d5560', belly: '#b9bec5', fin: '#3a4049', pattern: 'none',  patColor: '',        len: 1.05, h: 1.1,  weight: 6, rare: true, spiky: true,
-    fact: 'かしこくて なかなか つれない さかな。つれたら すごいよ!' },
-  { id: 'suzuki', name: 'スズキ', body: '#8fa2b0', belly: '#eef2f5', fin: '#6f8494', pattern: 'none',    patColor: '',        len: 1.3,  h: 0.75, weight: 6, rare: true, spiky: true,
-    fact: 'おおきく なると なまえが かわる「しゅっせうお」。こどもの ころは セイゴって いうよ。' },
-  { id: 'tai',    name: 'マダイ', body: '#ec6f84', belly: '#fbd6dc', fin: '#d95870', pattern: 'spots',   patColor: '#7fd3ff', len: 1.0,  h: 1.05, weight: 4, rare: true,
-    fact: '「めでたい」の タイ! おいわいの ひに たべる さかなだよ。すごい!' },
-];
-// さかなの おおきさ（センチ）
-const FISH_SIZE = {
-  haze: [8, 15], kisu: [12, 25], karei: [15, 35], aji: [12, 30], iwashi: [10, 20], saba: [20, 40], mebaru: [12, 25],
-  kasago: [10, 25], kamasu: [20, 40], ainame: [20, 40], kurodai: [25, 50], suzuki: [30, 70], tai: [20, 50],
+const RARITY = {
+  1: { label: 'ふつう', weight: 40, coin: 10 },
+  2: { label: 'すこし めずらしい', weight: 18, coin: 25 },
+  3: { label: 'めずらしい', weight: 7, coin: 60 },
+  4: { label: 'とても めずらしい', weight: 2.5, coin: 150 },
+  5: { label: 'でんせつ', weight: 0.8, coin: 400 },
 };
-FISH.forEach(f => { f.size = FISH_SIZE[f.id]; });
+const stars = r => '★'.repeat(r) + '☆'.repeat(5 - r);
+
+const FISH = [
+  // ちょいなげ
+  { id: 'haze', name: 'ハゼ', body: '#b89a6a', belly: '#efe2c4', fin: '#9c7f52', pattern: 'spots', patColor: '#7a5f3a', len: 0.85, h: 0.8, rarity: 1, size: [8, 15],
+    fact: 'すなの うえで じっとしている ちいさな さかな。まんまるの めが かわいいね。' },
+  { id: 'kisu', name: 'キス', body: '#e7cdb8', belly: '#fbf3ec', fin: '#d9b79c', pattern: 'none', patColor: '', len: 1.15, h: 0.6, rarity: 1, size: [12, 25], boost: ['day', 'sunny'],
+    fact: 'すなはまに いる、すきとおった きれいな さかな。はれた ひが すき。' },
+  { id: 'megochi', name: 'メゴチ', body: '#9a8466', belly: '#efe6d2', fin: '#7d6a4e', pattern: 'spots', patColor: '#5e4f3a', len: 1.0, h: 0.55, rarity: 1, size: [12, 22],
+    fact: 'すなに すんでいる ひらべったい さかな。からだが ぬるぬる しているよ。' },
+  { id: 'karei', name: 'カレイ', body: '#8a6d4a', belly: '#f2ead8', fin: '#76593a', pattern: 'spots', patColor: '#5e4630', len: 0.95, h: 1.25, rarity: 2, size: [15, 35],
+    fact: 'からだが ひらべったくて、すなに かくれるのが じょうず。めが かたほうに よっているよ。' },
+  { id: 'ishimochi', name: 'イシモチ', body: '#b7bcc4', belly: '#f1f2f4', fin: '#9da3ab', pattern: 'none', patColor: '', len: 1.05, h: 0.8, rarity: 2, size: [15, 30], boost: ['evening', 'night', 'cloudy'],
+    fact: 'つれると「グーグー」と なく さかな。あたまの なかに いしの ような ほねが あるよ。' },
+  { id: 'kawahagi', name: 'カワハギ', body: '#a99a7e', belly: '#e9e1cf', fin: '#8f7f62', pattern: 'blotch', patColor: '#7a6a50', len: 0.85, h: 1.15, rarity: 3, size: [12, 25], spiky: true,
+    fact: 'かわを はいで たべるから カワハギ。エサだけ とるのが とても じょうずな「エサとり めいじん」。' },
+  { id: 'hirame', name: 'ヒラメ', body: '#7a6448', belly: '#f4ecdc', fin: '#66523a', pattern: 'spots', patColor: '#4e3d2a', len: 1.2, h: 1.1, rarity: 4, size: [30, 70], boost: ['morning'],
+    fact: 'カレイの なかま。「ひだり ヒラメに みぎ カレイ」って、めの むきで みわけるよ。' },
+  // サビキ
+  { id: 'aji', name: 'アジ', body: '#7f9fb8', belly: '#e9f0f5', fin: '#c9b95a', pattern: 'line', patColor: '#e6c84a', len: 1.0, h: 0.8, rarity: 1, size: [12, 30], boost: ['evening', 'morning'],
+    fact: 'みんなで むれを つくって およぐよ。ぎんいろに ぴかぴか ひかるね。' },
+  { id: 'iwashi', name: 'イワシ', body: '#5a7fa8', belly: '#eef3f8', fin: '#7d97b3', pattern: 'dots', patColor: '#1f2a38', len: 0.95, h: 0.6, rarity: 1, size: [10, 20],
+    fact: 'おおきな むれで およぐ ちいさな さかな。よこに くろい てんてんが ならんでいるよ。' },
+  { id: 'sappa', name: 'サッパ', body: '#9fb4c6', belly: '#f4f7fa', fin: '#b9c7d3', pattern: 'none', patColor: '', len: 0.85, h: 0.75, rarity: 1, size: [10, 18],
+    fact: 'イワシの なかまの ひらべったい ぎんいろの さかな。こぼねが おおいよ。' },
+  { id: 'saba', name: 'サバ', body: '#3f8a8c', belly: '#eef4f2', fin: '#2f6d70', pattern: 'stripes', patColor: '#1e4f55', len: 1.1, h: 0.75, rarity: 2, size: [20, 40],
+    fact: 'せなかの しましま もようが めじるし。とっても はやく およぐよ。' },
+  { id: 'sodagatsuo', name: 'ソウダガツオ', body: '#2f5f8a', belly: '#e8eef4', fin: '#294f72', pattern: 'stripes', patColor: '#173651', len: 1.15, h: 0.85, rarity: 3, size: [25, 40], times: ['morning', 'day'], boost: ['morning'],
+    fact: 'カツオの なかま。すごい はやさで むれで やってくる。あさに よく くるよ。' },
+  // ウキづり
+  { id: 'umitanago', name: 'ウミタナゴ', body: '#b9a7a2', belly: '#f2e9e6', fin: '#a08c86', pattern: 'none', patColor: '', len: 0.9, h: 1.0, rarity: 1, size: [12, 22],
+    fact: 'おなかの なかで あかちゃんを そだてて うむ、めずらしい さかなだよ。' },
+  { id: 'mebaru', name: 'メバル', body: '#5a4a52', belly: '#cdb8b0', fin: '#4a3a42', pattern: 'none', patColor: '', len: 0.9, h: 0.95, rarity: 2, size: [12, 25], eyeBig: true, boost: ['evening', 'night'],
+    fact: 'めが とっても おおきいから「メバル」って いうんだよ。よるに よく たべにくる。' },
+  { id: 'mejina', name: 'メジナ', body: '#34465c', belly: '#8a99a8', fin: '#28384a', pattern: 'none', patColor: '', len: 1.05, h: 1.0, rarity: 3, size: [20, 45], boost: ['rain', 'cloudy'],
+    fact: 'いその つりで にんきの さかな。ひきが とっても つよいよ。くもりや あめの ひが すき。' },
+  { id: 'kurodai', name: 'クロダイ', body: '#4d5560', belly: '#b9bec5', fin: '#3a4049', pattern: 'none', patColor: '', len: 1.05, h: 1.1, rarity: 4, size: [25, 50], spiky: true, boost: ['rain', 'evening'],
+    fact: 'かしこくて なかなか つれない さかな。にごった あめの ひは チャンス!' },
+  { id: 'tai', name: 'マダイ', body: '#ec6f84', belly: '#fbd6dc', fin: '#d95870', pattern: 'spots', patColor: '#7fd3ff', len: 1.0, h: 1.05, rarity: 4, size: [20, 50], boost: ['morning'],
+    fact: '「めでたい」の タイ! おいわいの ひに たべる さかなだよ。すごい!' },
+  { id: 'ishidai', name: 'イシダイ', body: '#d9d6cc', belly: '#f4f2ec', fin: '#3a3a3a', pattern: 'bands', patColor: '#2b2b2b', len: 1.05, h: 1.1, rarity: 5, size: [25, 55], spiky: true,
+    fact: 'くろい しましまの「いその おうさま」。つるのが とても むずかしい、でんせつの さかなだよ!' },
+  // ルアー
+  { id: 'kamasu', name: 'カマス', body: '#9a9a7a', belly: '#f0efe6', fin: '#c9b65a', pattern: 'none', patColor: '', len: 1.35, h: 0.45, rarity: 1, size: [20, 40], spiky: true, boost: ['morning', 'evening'],
+    fact: 'ほそながくて、くちに するどい はが あるよ。さわるときは きをつけてね。' },
+  { id: 'tachiuo', name: 'タチウオ', body: '#d8dee6', belly: '#f4f7fa', fin: '#b9c3ce', pattern: 'none', patColor: '', len: 1.4, h: 0.38, rarity: 3, size: [60, 110], spiky: true, times: ['evening', 'night'],
+    fact: 'かたなみたいに ぎんいろで ほそながい。たって およぐんだ。ゆうがたと よるだけ くるよ。' },
+  { id: 'suzuki', name: 'スズキ', body: '#8fa2b0', belly: '#eef2f5', fin: '#6f8494', pattern: 'none', patColor: '', len: 1.3, h: 0.75, rarity: 3, size: [30, 70], spiky: true, boost: ['evening', 'night', 'rain'],
+    fact: 'おおきく なると なまえが かわる「しゅっせうお」。こどもの ころは セイゴって いうよ。' },
+  { id: 'inada', name: 'イナダ', body: '#4f7fa8', belly: '#eef3f8', fin: '#d7c24a', pattern: 'line', patColor: '#e6c84a', len: 1.25, h: 0.7, rarity: 4, size: [35, 60], times: ['morning', 'evening'], boost: ['morning'],
+    fact: 'ブリの こども。おおきく なるに つれて なまえが かわる しゅっせうおだよ。' },
+  { id: 'buri', name: 'ブリ', body: '#3e6f97', belly: '#eef3f8', fin: '#d7c24a', pattern: 'line', patColor: '#e6c84a', len: 1.35, h: 0.8, rarity: 5, size: [60, 90], times: ['morning'],
+    fact: 'イナダが おおきく なった すがた。ちからもちの でんせつの おおもの! あさに だけ くるよ。' },
+  // さぐりづり
+  { id: 'kasago', name: 'カサゴ', body: '#d0573f', belly: '#f3c9a8', fin: '#b8432f', pattern: 'blotch', patColor: '#9c3322', len: 0.9, h: 1.0, rarity: 1, size: [10, 25], spines: true, spiky: true,
+    fact: 'いわの すきまに かくれているよ。とげとげが あるから、さわるときは きをつけてね。' },
+  { id: 'murasoi', name: 'ムラソイ', body: '#5b4a3c', belly: '#c9b49a', fin: '#4a3a2e', pattern: 'blotch', patColor: '#3a2c22', len: 0.9, h: 0.95, rarity: 2, size: [12, 28], spines: true, spiky: true, boost: ['night'],
+    fact: 'カサゴの なかまで、くろっぽい からだ。いわの あなの なかに じっと かくれているよ。' },
+  { id: 'ainame', name: 'アイナメ', body: '#8a5a3a', belly: '#e6c9a8', fin: '#6e4429', pattern: 'blotch', patColor: '#5a3520', len: 1.1, h: 0.8, rarity: 3, size: [20, 40],
+    fact: 'いわの あいだに すんでいるよ。からだの いろを まわりに あわせて かえられるんだ。' },
+];
+FISH.forEach(f => { f.rare = f.rarity >= 3; });
 const FISH_BY_ID = Object.fromEntries(FISH.map(f => [f.id, f]));
+// さかなの ねだん（コイン）: レアどと おおきさで きまる
+const fishCoins = (f, size) => Math.round(RARITY[f.rarity].coin * Math.max(0.7, Math.min(1.6, size / ((f.size[0] + f.size[1]) / 2))));
 
 // ときどき つれる ごみ（うみを きれいに しよう）
 const JUNK = [
@@ -237,20 +277,73 @@ const Loadout = {
 };
 
 function pickFish() {
-  const pool = (Loadout.m || METHODS[0]).fish.map(id => FISH_BY_ID[id]);
-  const total = pool.reduce((s, f) => s + f.weight, 0);
+  const m = Loadout.m || METHODS[0];
+  const time = Trip.time, weather = Trip.weather;
+  const pool = m.fish.map(id => FISH_BY_ID[id]).filter(f => !f.times || f.times.includes(time));
+  const lucky = Shop.has('lucky');
+  const w = f => RARITY[f.rarity].weight
+    * (f.boost && (f.boost.includes(time) || f.boost.includes(weather)) ? 3 : 1)
+    * (lucky && f.rarity >= 3 ? 2 : 1);
+  const total = pool.reduce((sum, f) => sum + w(f), 0);
   let r = Math.random() * total;
   for (const f of pool) {
-    r -= f.weight;
+    r -= w(f);
     if (r <= 0) return f;
   }
   return pool[0];
 }
 
+/* ───────── きょうの つり（じかん・てんき） ───────── */
+const TIMES = {
+  morning: { name: 'あさ', icon: '🌅', say: 'あさまずめ! さかなが ごはんを たべに くる じかん。よく つれるよ。', bite: 0.6 },
+  day: { name: 'ひる', icon: '☀️', say: 'おひるは あかるくて つりやすいけど、さかなは すこし のんびり。', bite: 1.0 },
+  evening: { name: 'ゆうがた', icon: '🌇', say: 'ゆうまずめ! また さかなが よく たべる じかん。タチウオも くるかも。', bite: 0.6 },
+  night: { name: 'よる', icon: '🌙', say: 'よるは くらくて ウキが みえにくい。ケミホタルが あると あんしん。よるだけの さかなも いるよ。', bite: 0.9 },
+};
+const WEATHERS = {
+  sunny: { name: 'はれ', icon: '☀️', w: 45, bite: 1.0, say: 'きょうは はれ。ぼうしを かぶって、みずも のもうね。' },
+  cloudy: { name: 'くもり', icon: '☁️', w: 25, bite: 0.85, say: 'きょうは くもり。さかなが けいかいしにくくて、つれやすいよ。' },
+  rain: { name: 'あめ', icon: '🌧️', w: 15, bite: 0.8, say: 'きょうは あめ。すべりやすいから ゆっくり あるこう。にごると さかなが よく たべるよ。' },
+  wind: { name: 'かぜ', icon: '🌬️', w: 15, bite: 1.0, say: 'きょうは かぜが つよい。なげた しかけが よこに ながされるよ。' },
+};
+const Trip = {
+  time: 'day',
+  weather: 'sunny',
+  rollWeather() {
+    const total = Object.values(WEATHERS).reduce((a, w) => a + w.w, 0);
+    let r = Math.random() * total;
+    for (const [id, w] of Object.entries(WEATHERS)) { r -= w.w; if (r <= 0) { this.weather = id; return id; } }
+    this.weather = 'sunny';
+    return 'sunny';
+  },
+};
+
+/* ───────── おこづかいで かえる どうぐ ───────── */
+const UPGRADES = [
+  { id: 'kemi', icon: '💡', name: 'ケミホタル', price: 50, say: 'よるに ウキや さおさきが ひかって よく みえるよ。' },
+  { id: 'net', icon: '🥅', name: 'おおきな タモ', price: 80, say: 'あみが おおきくて、さかなを すくいやすいよ。' },
+  { id: 'line', icon: '🧵', name: 'つよい いと', price: 120, say: 'いとが きれにくく なるよ。' },
+  { id: 'bait', icon: '🦐', name: 'とくせい エサ', price: 150, say: 'さかなが はやく よってくるよ。' },
+  { id: 'drag', icon: '⚙️', name: 'ドラグつき リール', price: 200, say: 'さかなが ひっぱると いとが すこし でて、いとが はりにくく なるよ。' },
+  { id: 'lucky', icon: '🍀', name: 'ラッキー おまもり', price: 300, say: 'めずらしい さかなが でやすく なるよ。' },
+];
+const Shop = {
+  has(id) { return (Save.data.owned || []).includes(id); },
+  coins() { return Save.data.coins || 0; },
+  add(n) { Save.data.coins = Math.max(0, this.coins() + n); Save.write(); },
+  buy(u) {
+    if (this.has(u.id) || this.coins() < u.price) return false;
+    Save.data.coins = this.coins() - u.price;
+    Save.data.owned = [...(Save.data.owned || []), u.id];
+    Save.write();
+    return true;
+  },
+};
+
 // つった きろく（ブラウザに ほぞん）
 const Save = {
   KEY: 'fishing-lecture-save-v1',
-  data: { caught: {}, best: {}, junk: 0, tutorialDone: false, loadout: null, prepDone: {} },
+  data: { caught: {}, best: {}, junk: 0, coins: 0, owned: [], tutorialDone: false, loadout: null, prepDone: {}, bgm: true },
   load() {
     try {
       const raw = localStorage.getItem(this.KEY);

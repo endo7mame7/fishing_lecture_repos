@@ -605,3 +605,49 @@ button { font-family: inherit; font-weight: 800; color: inherit; cursor: pointer
 .v-date { color: #8a7d72; font-size: .85em; }
 .v-text { font-weight: 500; line-height: 1.5; }
 @media (max-width: 600px) { .ver-list li { grid-template-columns: 4em 1fr; } .v-text { grid-column: 1 / -1; } }
+
+#bgm-btn.off { opacity: .4; text-decoration: line-through; }
+
+/* ── コイン・おみせ・じかん ── */
+.coin-chip { position: absolute; left: 12px; bottom: 10px; background: #fff8e1; border: 2px solid #ffb300; border-radius: 999px; padding: 2px 12px; font-size: 16px; z-index: 2; }
+.coin-chip.big { position: static; font-size: 20px; }
+.store { width: 100%; height: 100%; padding: 12px; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.store-head { display: flex; justify-content: space-between; align-items: center; font-size: clamp(20px, 3vw, 28px); }
+.store-grid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 45%), 1fr)); gap: 10px; }
+.ucard { position: relative; border: 4px solid #f1e6d2; border-radius: 20px; background: #fff; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 6px; box-shadow: 0 5px 0 #eadcc4; }
+.ucard.selected { border-color: var(--orange); }
+.ucard.owned { background: #e6f8ee; border-color: var(--green); }
+.u-ico { font-size: clamp(36px, 6vw, 54px); line-height: 1.1; }
+.u-name { font-size: clamp(15px, 2.2vw, 19px); }
+.u-price { font-size: 15px; color: #b07c00; }
+.ucard.owned .u-price { color: var(--green-d); }
+.w-ico { font-size: clamp(44px, 8vw, 72px); line-height: 1.1; }
+.when-morning { background: linear-gradient(#ffd7b0, #fff); }
+.when-day { background: linear-gradient(#cdeeff, #fff); }
+.when-evening { background: linear-gradient(#ffc0a0, #fff); }
+.when-night { background: linear-gradient(#2a3d6b, #6a7fae); color: #fff; }
+.when-night .m-fish { color: #fff; }
+.forecast { font-size: clamp(15px, 2.2vw, 20px); background: #fff; border-radius: 999px; padding: 3px 16px; }
+.caught-coin { display: inline-block; font-size: .5em; background: #fff8e1; border: 2px solid #ffb300; color: #3a2e26; border-radius: 999px; padding: 2px 12px; vertical-align: middle; }
+.badge-rare { text-align: center; line-height: 1.1; }
+.badge-rare small { font-size: 12px; }
+.badge-rare.r1 { background: #9aa4ad; } .badge-rare.r2 { background: #4fa3e8; } .badge-rare.r3 { background: #a374ff; }
+.badge-rare.r4 { background: #ff7a2a; } .badge-rare.r5 { background: linear-gradient(90deg, #ff5f6d, #ffc371, #47e891, #4fa3e8, #a374ff); animation: pulse .8s infinite; }
+.zrare { font-size: 11px !important; letter-spacing: -1px; }
+.zrare.r1 { background: #9aa4ad; } .zrare.r2 { background: #4fa3e8; } .zrare.r3 { background: #a374ff; } .zrare.r4 { background: #ff7a2a; }
+.zrare.r5 { background: linear-gradient(90deg, #ff5f6d, #ffc371, #47e891, #4fa3e8, #a374ff); }
+
+/* ── てんき・うみの へんか ── */
+.rain { position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: inherit;
+  background-image: repeating-linear-gradient(105deg, rgba(255,255,255,.0) 0 14px, rgba(220,235,255,.55) 14px 15px, rgba(255,255,255,0) 15px 34px);
+  background-size: 200px 200px; animation: rainfall .35s linear infinite; opacity: .7; }
+.rain[hidden] { display: none; }
+@keyframes rainfall { from { background-position: 0 0; } to { background-position: -40px 200px; } }
+.flash { position: absolute; inset: 0; z-index: 6; pointer-events: none; border-radius: inherit; opacity: 0; }
+.flash[hidden] { display: none; }
+.flash.go { animation: flashgo .7s ease-out; }
+@keyframes flashgo { 0% { opacity: .95; } 20% { opacity: .1; } 35% { opacity: .8; } 100% { opacity: 0; } }
+.stage-sea.big-waves .fp-waves, .stage-sea.big-waves .tp-svg g[stroke] { animation: bigwave .6s ease-in-out infinite alternate; transform-box: fill-box; }
+@keyframes bigwave { from { transform: translateY(-8px) scaleY(1.6); } to { transform: translateY(8px) scaleY(.8); } }
+.stage-sea.windy .cloud { animation-duration: 6s !important; }
+.kemi-glow { filter: drop-shadow(0 0 6px #7dff8a); animation: pulse 1.2s infinite; }

@@ -16,17 +16,91 @@ Scenes.title = {
           ${['aji', 'tai', 'saba'].map((id, i) => `<div class="swim swim-${i}">${Art.fish(FISH_BY_ID[id])}</div>`).join('')}
         </div>
         <button class="ver-chip">ver ${VERSION}</button>
+        <div class="coin-chip">🪙 ${Shop.coins()}</div>
       </div>`;
     App.stage.querySelector('.ver-chip').addEventListener('click', () => { Sfx.click(); App.go('version'); });
     const again = Loadout.ready()
-      ? App.btn('🎣 おなじ どうぐで つる', { cls: 'green', onClick: () => App.go('travel') })
+      ? App.btn('🎣 おなじ どうぐで つる', { cls: 'green', onClick: () => App.go('when') })
       : null;
     App.setControls(
       App.btn('🏪 つりぐやさんへ', { cls: 'big pulse', onClick: () => App.go('shop') }),
       ...(again ? [again] : []),
       App.btn('📖 ずかん', { cls: 'blue', onClick: () => App.go('zukan') }),
+      App.btn('🛒 おみせ', { cls: '', onClick: () => App.go('store') }),
       App.btn('ℹ️', { cls: 'gray', onClick: () => App.go('version') }),
     );
+  },
+};
+
+/* ───────── おみせ（おこづかいで どうぐを かう） ───────── */
+Scenes.store = {
+  step: -1,
+  clerk: true,
+  enter() {
+    let sel = null;
+    const render = () => {
+      const wrap = h(`
+        <div class="store">
+          <div class="store-head"><span>🛒 どうぐの おみせ</span><span class="coin-chip big">🪙 ${Shop.coins()}</span></div>
+          <div class="store-grid">
+            ${UPGRADES.map(u => `
+              <button class="ucard ${Shop.has(u.id) ? 'owned' : ''} ${sel === u.id ? 'selected' : ''}" data-id="${u.id}">
+                <span class="u-ico">${u.icon}</span>
+                <span class="u-name">${u.name}</span>
+                <span class="u-price">${Shop.has(u.id) ? '✔ もっている' : `🪙 ${u.price}`}</span>
+              </button>`).join('')}
+          </div>
+        </div>`);
+      wrap.querySelectorAll('.ucard').forEach(c => c.addEventListener('click', () => {
+        const u = UPGRADES.find(x => x.id === c.dataset.id);
+        sel = u.id;
+        Sfx.pop();
+        render();
+        if (Shop.has(u.id)) { App.say(`${u.name}。もう もっているよ!\n${u.say}`); return; }
+        App.say(`${u.name}。${u.say}\n${u.price}コインだよ。${Shop.coins() >= u.price ? 'かう?' : 'コインが たりないね。さかなを つって ためよう!'}`);
+        App.setControls(
+          App.btn('◀', { cls: 'gray', onClick: () => App.go('title') }),
+          ...(Shop.coins() >= u.price ? [App.btn(`🪙 ${u.price}で かう`, {
+            cls: 'big green pulse',
+            onClick: () => {
+              if (!Shop.buy(u)) return;
+              Sfx.coin();
+              App.say(`まいど ありがとう! ${u.name}を てに いれたよ。`, 'wow');
+              render();
+              App.setControls(App.btn('◀', { cls: 'gray', onClick: () => App.go('title') }));
+            },
+          })] : []),
+        );
+      }));
+      App.stage.replaceChildren(wrap);
+    };
+    render();
+    App.say(`いらっしゃい! さかなを つって ためた コインで、べんりな どうぐが かえるよ。\nいまは ${Shop.coins()}コイン もっているね。`);
+    App.setControls(App.btn('◀', { cls: 'gray', onClick: () => App.go('title') }));
+  },
+};
+
+/* ───────── いつ いく?（じかんを えらぶ。てんきは その ひ しだい） ───────── */
+Scenes.when = {
+  step: 0,
+  enter() {
+    App.say('いつ つりに いく?\nあさと ゆうがたは「まずめ」と いって、さかなが よく たべる じかんだよ。');
+    const wrap = h(`<div class="methods"><div class="shop-head">🕐 いつ いく?</div><div class="methods-grid when-grid"></div></div>`);
+    const grid = wrap.querySelector('.when-grid');
+    Object.entries(TIMES).forEach(([id, t]) => {
+      const card = h(`<button class="mcard when-${id}"><span class="w-ico">${t.icon}</span><span class="m-name">${t.name}</span><span class="m-fish">${id === 'morning' || id === 'evening' ? '⭐ よく つれる' : id === 'night' ? '💡 ケミホタルが あると いい' : 'つりやすい'}</span></button>`);
+      card.addEventListener('click', () => {
+        Trip.time = id;
+        Trip.rollWeather();
+        Sfx.pop();
+        grid.querySelectorAll('.mcard').forEach(c => c.classList.toggle('selected', c === card));
+        App.say(t.say + (id === 'night' && !Shop.has('kemi') ? '\nケミホタルは おみせで かえるよ。' : ''));
+        App.after(2200, () => App.go('travel'));
+      });
+      grid.appendChild(card);
+    });
+    App.stage.appendChild(wrap);
+    App.setControls(App.btn('◀', { cls: 'gray', onClick: () => App.go('title') }));
   },
 };
 
@@ -179,7 +253,7 @@ Scenes.check = {
       App.say(`ばっちり! これは「${M.name}」の どうぐだね。\n${M.desc}\nいってらっしゃい!`, 'wow');
       // じどうで うみへ しゅっぱつ
       App.setControls(App.btn('◀ えらびなおす', { cls: 'gray', onClick: () => App.go('shop') }));
-      App.after(3800, () => App.go('travel'));
+      App.after(3800, () => App.go('when'));
     } else {
       Sfx.oops();
       const rig = ITEM_BY_ID[Loadout.gear.rig];
@@ -227,6 +301,7 @@ Scenes.travel = {
           <span class="goal">🌊</span>
         </div>
         <div class="travel-lbl">うみへ いどうちゅう…</div>
+        <div class="forecast">${TIMES[Trip.time].icon} ${TIMES[Trip.time].name} ・ きょうの てんき ${WEATHERS[Trip.weather].icon} ${WEATHERS[Trip.weather].name}</div>
         <div class="tip tip-${type}">
           <div class="tip-tag">${TIP_TAGS[type]}</div>
           ${body}
@@ -301,18 +376,19 @@ Scenes.zukan = {
       const n = Save.data.caught[f.id] || 0;
       const best = (Save.data.best || {})[f.id] || 0;
       const where = METHODS.filter(m => m.fish.includes(f.id)).map(m => m.name).join('・');
+      const when = f.times ? f.times.map(t => TIMES[t].name).join('・') + 'に ' : '';
       const card = h(`
         <button class="zcard ${n ? '' : 'unknown'}">
-          ${f.rare ? '<span class="zrare">レア</span>' : ''}
+          <span class="zrare r${f.rarity}">${stars(f.rarity)}</span>
           ${Art.fish(f, { silhouette: !n })}
           <span class="zname">${n ? f.name : '？？？'}</span>
           <span class="zcount">${n ? `${n}ひき${best ? ` ・ さいだい ${best}センチ` : ''}` : where}</span>
         </button>`);
       card.addEventListener('click', () => {
-        if (n) { Sfx.pop(); App.say(`${f.name}。${best ? `いちばん おおきいのは ${best}センチ。` : ''}\n${f.fact}`); }
+        if (n) { Sfx.pop(); App.say(`${f.name}。レアどは ${'★'.repeat(f.rarity)}。${best ? `いちばん おおきいのは ${best}センチ。` : ''}\n${f.fact}`); }
         else {
           Sfx.click();
-          App.say(`まだ つれていない さかなだよ。\n${where}で つれるかも!${f.rare ? '\nめったに つれない、めずらしい さかなだよ。' : ''}`, 'think');
+          App.say(`まだ つれていない さかなだよ。レアどは ${'★'.repeat(f.rarity)}（${RARITY[f.rarity].label}）。\n${when}${where}で つれるかも!`, 'think');
         }
       });
       grid.appendChild(card);
@@ -322,7 +398,7 @@ Scenes.zukan = {
     App.setControls(
       App.btn('🎣 つりに いく', {
         cls: 'big green',
-        onClick: () => (Loadout.ready() ? App.go('travel') : App.go('shop')),
+        onClick: () => (Loadout.ready() ? App.go('when') : App.go('shop')),
       }),
       App.btn('🏠 もどる', { cls: 'gray', onClick: () => App.go('title') }),
     );
