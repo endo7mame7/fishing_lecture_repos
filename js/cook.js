@@ -138,6 +138,34 @@ function startCooking(f, n, dishId, name) {
   const board = '<rect x="170" y="250" width="460" height="120" rx="18" fill="#f3dcb5" stroke="#c9a66e" stroke-width="5"/>';
   const fishOn = (x, y, w, style = '') => `<g style="${style}"><svg x="${x - w / 2}" y="${y - w * 0.32}" width="${w}" height="${w * 0.64}" viewBox="0 0 214 136">${fishInner(f)}</svg></g>`;
 
+  /* ── りょうりの なかみ（なま → できあがり を かさねて きりかえる） ── */
+  const many = Math.min(3, n);
+  const friedKind = dishId === 'fry' ? 'fry' : dishId === 'tempura' ? 'tempura' : 'karaage';
+  // おおきい さかなは きりみに する
+  const useFillet = ['whole', 'stew', 'bowl'].includes(d.plate) && (f.size[1] >= 60 || d.plate === 'bowl' || (['teriyaki', 'misoni', 'nitsuke'].includes(dishId) && f.size[1] >= 40));
+  const look = { glaze: !!d.glaze, stew: d.plate === 'stew', miso: !!d.miso, salt: dishId === 'shioyaki' };
+  const row = (k, gap) => Array.from({ length: k }, (_, i) => (i - (k - 1) / 2) * gap);
+  // cx,cy を まんなかに、なかみを ならべる。sc = おおきさ
+  const items = (raw, cx, cy, sc, burnt = false) => {
+    const o = { ...look, raw, burnt };
+    if (d.plate === 'fried') {
+      const k = Math.min(8, 3 + n * 2);
+      const pos = [[-80, -10], [0, -18], [80, -10], [-40, 18], [40, 18], [-120, 18], [120, 18], [0, 34]].slice(0, k);
+      return pos.map(([dx, dy], i) => `<g class="bite">${CookArt.fried(friedKind, cx + dx * sc, cy + dy * sc, 0.85 * sc, { raw, burnt, seed: 31 + i })}</g>`).join('');
+    }
+    if (d.plate === 'bowl') {
+      if (name.includes('つみれ')) return row(3, 50 * sc).map((dx, i) => `<g class="bite"><path d="${CookArt.blobPath(cx + dx, cy, 20 * sc, 17 * sc, 10, 0.25, CookArt.rng(50 + i))}" fill="${raw ? '#b8908a' : '#8f7f72'}"/><circle cx="${cx + dx - 5}" cy="${cy - 5}" r="3" fill="#fff" opacity=".3"/></g>`).join('');
+      return row(2, 80 * sc).map((dx, i) => `<g class="bite">${CookArt.fillet(f, cx + dx, cy, 70 * sc, 40 * sc, { raw, seed: 60 + i })}</g>`).join('');
+    }
+    if (useFillet) return row(many, 150 * sc).map((dx, i) => `<g class="bite">${CookArt.fillet(f, cx + dx, cy + (i % 2) * 8, 185 * sc, 88 * sc, { ...o, seed: 70 + i })}</g>`).join('');
+    const L = (340 - (many - 1) * 60) * sc;
+    return row(many, 60 * sc).map((dx, i) => `<g class="bite">${CookArt.wholeFish(f, cx + dx, cy + (i - (many - 1) / 2) * -14 * sc, L, { ...o, seed: 80 + i, maxH: 105 * sc })}</g>`).join('');
+  };
+  const lemon = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-26 8 A28 28 0 0 1 26 8 Z" fill="#ffe04a" stroke="#f2b705" stroke-width="4"/><path d="M0 8 L-14 -10 M0 8 L0 -16 M0 8 L14 -10" stroke="#fff6b0" stroke-width="2.5"/></g>`;
+  const hajikami = (x, y) => `<g transform="translate(${x} ${y}) rotate(-30)"><rect x="-4" y="-40" width="8" height="58" rx="4" fill="#f4d9c8"/><rect x="-4" y="-40" width="8" height="16" rx="4" fill="#e8708a"/></g>`;
+  const ginger = (x, y, r) => Array.from({ length: 8 }, () => `<path d="M${(x + (r() - 0.5) * 40).toFixed(1)} ${(y + (r() - 0.5) * 16).toFixed(1)} l${(14 + r() * 10).toFixed(1)} ${(-4 + r() * 8).toFixed(1)}" stroke="#f1d36a" stroke-width="3" stroke-linecap="round"/>`).join('');
+  const cabbage = (x, y, r) => Array.from({ length: 50 }, () => { const px = x + (r() - 0.5) * 150, py = y + (r() - 0.5) * 40; return `<path d="M${px.toFixed(1)} ${py.toFixed(1)} q${((r() - 0.5) * 30).toFixed(1)} -8 ${((r() - 0.5) * 50).toFixed(1)} ${(-3 + r() * 6).toFixed(1)}" stroke="${r() < 0.5 ? '#d8efb0' : '#b6dc84'}" stroke-width="3" fill="none"/>`; }).join('');
+
   /* ── 1. てを あらう ── */
   const wash = () => {
     work.innerHTML = `<text x="400" y="230" text-anchor="middle" font-size="150">🚰</text><text x="400" y="380" text-anchor="middle" font-size="110">🙌</text><g id="bub"></g>`;
@@ -247,21 +275,20 @@ function startCooking(f, n, dishId, name) {
         ? '<path d="M180 260 h440 l-30 120 q-190 30 -380 0 z" fill="#8c5a3c"/><ellipse cx="400" cy="262" rx="220" ry="34" fill="#a0522d"/><ellipse cx="400" cy="266" rx="205" ry="26" fill="#7a3e1c"/>'
         : '<path d="M180 250 h440 l-30 130 q-190 30 -380 0 z" fill="#6d6d6d"/><ellipse cx="400" cy="252" rx="220" ry="34" fill="#888"/><ellipse cx="400" cy="256" rx="205" ry="26" fill="#f3c15b"/>';
     const fire = '<g class="fire"><text x="330" y="440" font-size="46">🔥</text><text x="380" y="440" font-size="46">🔥</text><text x="430" y="440" font-size="46">🔥</text></g>';
-    const food = how === 'ageru'
-      ? `<g id="food">${[[330, 250], [400, 240], [470, 250]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="48" ry="24" fill="#f6e7c8" stroke="#e8cf9a" stroke-width="3"/>`).join('')}</g>`
-      : `<g id="food">${fishOn(400, how === 'yaku' ? 285 : 250, 330)}</g>`;
+    const fy = how === 'yaku' ? 290 : 258, fs = how === 'yaku' ? 0.9 : 0.72;
+    const inner = raw => (d.plate === 'rice' ? CookArt.rice(400, fy + 4, 190, 28, CookArt.rng(9), raw ? 0 : 0.3) + CookArt.wholeFish(f, 400, fy - 12, 240, { raw, seed: 90 }) : items(raw, 400, fy, fs));
+    const food = `<g id="food"><g>${inner(true)}</g><g id="cooked" opacity="0">${inner(false)}</g></g>`;
     work.innerHTML = pan + food + fire + '<g id="steam"></g>';
     const foodG = work.querySelector('#food'), steam = work.querySelector('#steam');
     App.say(`${d.tip}\nひを つかう ときは、かならず おとなと いっしょにね。\nゲージが きいろの ところに きたら「${sides === 2 ? 'ひっくりかえす' : 'できた'}」を おそう!`);
     gauge.hidden = false;
     gLbl.textContent = how === 'yaku' ? 'やけぐあい' : how === 'niru' ? 'にえぐあい' : 'あげぐあい';
     let side = 0, p = 0, running = true;
+    const cookedG = work.querySelector('#cooked');
+    // なま → やけた えに だんだん かわる。きいろを すぎると くろく こげる
     const look = () => {
-      const k = Math.min(1.3, p / 75);
-      const filt = how === 'ageru'
-        ? `sepia(${Math.min(1, k)}) saturate(${1 + k * 2}) brightness(${1.05 - Math.max(0, k - 1) * 1.4})`
-        : `sepia(${Math.min(1, k * 0.9)}) brightness(${1 - k * 0.25 - Math.max(0, k - 1) * 1.2})`;
-      foodG.style.filter = filt;
+      cookedG.setAttribute('opacity', Math.min(1, p / 70).toFixed(2));
+      foodG.style.filter = p > 88 ? `brightness(${(1 - (p - 88) / 12 * 0.55).toFixed(2)})` : '';
     };
     const btn = App.btn(sides === 2 ? '🔄 ひっくりかえす' : '✋ できた!', { cls: 'big', onClick: () => stop(false) });
     App.setControls(btn);
@@ -309,7 +336,7 @@ function startCooking(f, n, dishId, name) {
   };
 
   /* ── 4b. さしみ: おさらに ならべる / なめろう: トントン たたく ── */
-  const slice = (x, y) => `<g transform="translate(${x} ${y}) rotate(-25)"><rect x="-22" y="-34" width="44" height="68" rx="12" fill="${fl}" stroke="${f.body}" stroke-width="6"/></g>`;
+  const slice = (x, y) => CookArt.slice(f, x, y, 1, -22);
   const plateRaw = () => {
     const mound = d.plate === 'mound';
     work.innerHTML = (mound ? board : '<ellipse cx="400" cy="330" rx="260" ry="80" fill="#fff" stroke="#9fc3e6" stroke-width="8"/><text x="250" y="330" font-size="60" text-anchor="middle">🌿</text>') + '<g id="slices"></g>';
@@ -325,7 +352,7 @@ function startCooking(f, n, dishId, name) {
         Sfx.pop();
         if (mound) {
           text('トントン', x, y - 50, 'small');
-          sl.innerHTML = `<ellipse cx="400" cy="300" rx="${40 + k * 18}" ry="${16 + k * 6}" fill="#d9a07a"/><ellipse cx="400" cy="296" rx="${30 + k * 14}" ry="${10 + k * 4}" fill="${fl}" opacity=".7"/>`;
+          sl.innerHTML = CookArt.namero(f, 400, 300, 0.45 + k * 0.12, 5);
         } else sl.insertAdjacentHTML('beforeend', slice(x, y - 20));
         if (++k === spots.length) {
           Sfx.good();
@@ -340,42 +367,54 @@ function startCooking(f, n, dishId, name) {
   /* ── 5. もりつけて いただきます ── */
   const plate = () => {
     const burnt = st.burnt;
-    const many = Math.min(3, n); // さかなが おおいと おさらの うえも ふえる
-    const plateBg = '<ellipse cx="400" cy="320" rx="270" ry="85" fill="#fff" stroke="#9fc3e6" stroke-width="8"/>';
-    const fishes = (w, tint) => Array.from({ length: many }, (_, i) => fishOn(400 + (i - (many - 1) / 2) * 70, 300 - (i - (many - 1) / 2) * 12, w - (many - 1) * 40, tint)).join('');
-    let food = '', bg = plateBg, garnish = '';
+    const r = CookArt.rng(123);
+    const round = '<ellipse cx="400" cy="322" rx="275" ry="88" fill="#e9eef3"/><ellipse cx="400" cy="316" rx="268" ry="82" fill="#fff" stroke="#9fc3e6" stroke-width="6"/>';
+    let bg = round, food = '', garnish = '';
     if (d.plate === 'whole') {
-      const tint = burnt ? 'filter:sepia(1) brightness(.55)' : d.glaze ? 'filter:sepia(1) saturate(2.2) brightness(.62)' : 'filter:sepia(.8) brightness(.85)';
-      food = `<g class="bite">${fishes(340, tint)}${d.glaze ? '<path d="M290 300 q110 -30 220 0" stroke="#5a2a0a" stroke-width="10" fill="none" opacity=".5"/>' : '<path d="M300 280 l20 40 M350 275 l20 40 M400 275 l20 40 M450 278 l20 40" stroke="#5a3a1a" stroke-width="7" opacity=".5"/>'}</g>`;
-      garnish = d.glaze ? '<text x="600" y="345" font-size="50" text-anchor="middle">🥬</text>' : '<text x="600" y="345" font-size="50" text-anchor="middle">🍋</text>';
+      bg = '<rect x="140" y="250" width="520" height="130" rx="22" fill="#e3e8ee"/><rect x="146" y="244" width="508" height="124" rx="20" fill="#fff" stroke="#3f6fa0" stroke-width="5"/>';
+      food = items(false, 400, 306, 1, burnt);
+      garnish = d.glaze
+        ? '<path d="M560 330 q20 -16 46 -6 q-18 14 -46 6z" fill="#4c9a3a"/><path d="M548 336 q22 -14 50 -2" stroke="#2c6a28" stroke-width="3" fill="none"/>'
+        : hajikami(610, 340) + lemon(205, 340);
     } else if (d.plate === 'stew') {
-      bg = `<ellipse cx="400" cy="320" rx="270" ry="85" fill="#3f6fa0"/><ellipse cx="400" cy="314" rx="240" ry="66" fill="${d.miso ? '#b5783a' : '#6b3a1a'}"/>`;
-      food = `<g class="bite">${fishes(320, d.miso ? 'filter:sepia(1) brightness(.8)' : 'filter:sepia(1) brightness(.55)')}</g>`;
-      garnish = name.includes('だいこん') ? '<ellipse cx="560" cy="340" rx="48" ry="22" fill="#e8c890"/><ellipse cx="250" cy="335" rx="44" ry="20" fill="#e8c890"/>' : '<text x="600" y="350" font-size="44" text-anchor="middle">🫚</text>';
+      bg = '<ellipse cx="400" cy="322" rx="275" ry="88" fill="#2f5f8f"/><ellipse cx="400" cy="314" rx="250" ry="70" fill="#4f86bd"/>'
+        + `<ellipse cx="400" cy="318" rx="225" ry="56" fill="${d.miso ? '#a8692e' : '#5e2e10'}"/><ellipse cx="370" cy="306" rx="120" ry="14" fill="#fff" opacity=".12"/>`;
+      food = items(false, 400, 302, 0.9, burnt);
+      garnish = name.includes('だいこん')
+        ? [[230, 330], [575, 330]].map(([x, y]) => `<g class="bite"><ellipse cx="${x}" cy="${y + 8}" rx="50" ry="20" fill="#b5803e"/><ellipse cx="${x}" cy="${y}" rx="50" ry="20" fill="#d9a75a"/><ellipse cx="${x - 10}" cy="${y - 4}" rx="22" ry="7" fill="#f0cf8f" opacity=".7"/></g>`).join('')
+        : ginger(560, 335, r) + (d.miso ? CookArt.negi(250, 335, r, 6, 25) : '');
     } else if (d.plate === 'fried') {
-      const col = burnt ? ['#6e4018', '#40240c'] : dishId === 'tempura' ? ['#f2d98c', '#d9b25a'] : dishId === 'karaage' ? ['#c9822e', '#8f561a'] : ['#e5a540', '#b87a22'];
-      const pos = [[320, 300], [400, 290], [480, 300], [360, 330], [440, 330], [280, 330], [520, 330], [400, 345]].slice(0, Math.min(8, 3 + n * 2));
-      food = pos.map(([x, y]) => `<g class="bite"><ellipse cx="${x}" cy="${y}" rx="46" ry="24" fill="${col[0]}" stroke="${col[1]}" stroke-width="4"/>${d.crumb ? [-20, -5, 10, 22].map(dx => `<circle cx="${x + dx}" cy="${y - 6 + (dx % 3) * 3}" r="3" fill="${col[1]}"/>`).join('') : ''}</g>`).join('');
-      garnish = d.veg ? '<path d="M240 300 h120 M250 315 h110 M440 285 h120" stroke="#ff8a3d" stroke-width="7"/><path d="M260 330 h100 M450 300 h100" stroke="#6fbf4a" stroke-width="6"/>'
-        : dishId === 'tempura' ? '<text x="600" y="330" font-size="50" text-anchor="middle">🧂</text>' : '<text x="600" y="320" font-size="58" text-anchor="middle">🥬</text><text x="225" y="335" font-size="44" text-anchor="middle">🍋</text>';
+      if (dishId === 'tempura') {
+        bg = '<rect x="150" y="245" width="500" height="140" rx="18" fill="#3c3c3c"/><path d="M220 255 L560 250 L590 370 L230 378 Z" fill="#fbf8ef" stroke="#e5dcc6" stroke-width="2"/>';
+        food = items(false, 400, 312, 0.95, burnt);
+        garnish = '<ellipse cx="610" cy="350" rx="22" ry="8" fill="#fff" stroke="#ddd"/>';
+      } else if (d.veg) {
+        bg = '<ellipse cx="400" cy="322" rx="275" ry="88" fill="#d6c7a8"/><ellipse cx="400" cy="315" rx="250" ry="72" fill="#f2b45e" opacity=".55"/>';
+        food = items(false, 400, 305, 0.85, burnt);
+        garnish = Array.from({ length: 14 }, () => { const x = 250 + r() * 300, y = 280 + r() * 60, c = ['#ff8a3d', '#6fbf4a', '#fff3e0'][Math.floor(r() * 3)]; return `<path d="M${x.toFixed(1)} ${y.toFixed(1)} q20 -8 44 ${((r() - 0.5) * 10).toFixed(1)}" stroke="${c}" stroke-width="${c === '#fff3e0' ? 5 : 4}" fill="none" stroke-linecap="round" opacity=".95"/>`; }).join('');
+      } else {
+        garnish = cabbage(560, 290, r) + lemon(225, 345) + '<path d="M590 330 q-10 -30 10 -40 q20 10 6 40z" fill="#e84d3d"/>';
+        food = items(false, 380, 312, 0.95, burnt);
+      }
     } else if (d.plate === 'sashimi') {
-      const xs = [300, 345, 390, 435, 480, 525, 570].slice(0, Math.min(7, 5 + (n - 1) * 2));
-      food = xs.map((x, i) => `<g class="bite">${slice(x, 285 + i * 9)}</g>`).join('');
-      garnish = '<text x="235" y="330" font-size="60" text-anchor="middle">🌿</text><ellipse cx="620" cy="360" rx="36" ry="12" fill="#5a2e14"/>';
+      bg = '<ellipse cx="400" cy="322" rx="275" ry="88" fill="#1f2a36"/><ellipse cx="400" cy="315" rx="262" ry="80" fill="#2f3f52"/>';
+      const k = Math.min(7, 5 + (n - 1) * 2);
+      garnish = CookArt.tsuma(360, 285, r) + CookArt.shiso(255, 300, 0.9, -20) + CookArt.wasabi(600, 330) + '<ellipse cx="640" cy="370" rx="42" ry="13" fill="#fff"/><ellipse cx="640" cy="368" rx="34" ry="9" fill="#3a1606"/>';
+      food = row(k, 40).map((dx, i) => `<g class="bite">${CookArt.slice(f, 400 + dx, 312 + i * 3, 1, -18)}</g>`).join('');
     } else if (d.plate === 'mound') {
-      food = `<g class="bite"><ellipse cx="400" cy="305" rx="${110 + many * 20}" ry="${36 + many * 6}" fill="#d9a07a"/><ellipse cx="400" cy="298" rx="${85 + many * 15}" ry="${24 + many * 4}" fill="${fl}" opacity=".7"/>${[-50, -20, 15, 45, 70].map((dx, i) => `<circle cx="${400 + dx}" cy="${292 + (i % 2) * 10}" r="5" fill="#6fbf4a"/>`).join('')}</g>`;
-      garnish = '<text x="250" y="330" font-size="60" text-anchor="middle">🌿</text>';
+      food = `<g class="bite">${CookArt.namero(f, 400, 305, 1 + (many - 1) * 0.15, 5)}</g>`;
     } else if (d.plate === 'bowl') {
-      bg = '<path d="M240 250 q160 170 320 0 z" fill="#b8322a"/><ellipse cx="400" cy="250" rx="160" ry="40" fill="#8a2a22"/><ellipse cx="400" cy="254" rx="148" ry="32" fill="#c9924a"/>';
-      const balls = name.includes('つみれ');
-      food = `<g class="bite">${balls ? [[350, 250], [400, 258], [450, 250]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="20" fill="#9b8a7a"/>`).join('') : '<path d="M330 252 q30 -18 60 0 q-30 14 -60 0 M410 258 q30 -18 60 0 q-30 14 -60 0" fill="#f1e6da" stroke="#d8c6b0" stroke-width="2"/>'}${[-60, -30, 0, 30, 60].map(dx => `<circle cx="${400 + dx}" cy="${246 + (dx % 20 === 0 ? 6 : -2)}" r="5" fill="#6fbf4a"/>`).join('')}</g>`;
-      garnish = '<text x="620" y="320" font-size="50" text-anchor="middle">🥢</text>';
+      const clear = name.includes('うしお');
+      bg = `<path d="M230 250 q170 190 340 0 z" fill="#9e2a22"/><path d="M250 262 q150 150 300 0" stroke="#c7473c" stroke-width="5" fill="none"/><ellipse cx="400" cy="250" rx="170" ry="42" fill="#7a1f19"/><ellipse cx="400" cy="254" rx="158" ry="34" fill="${clear ? '#efe3c6' : '#b77a3c'}"/>`
+        + (clear ? '' : '<ellipse cx="370" cy="252" rx="70" ry="10" fill="#d9a25c" opacity=".6"/>');
+      food = items(false, 400, 252, 0.75);
+      garnish = CookArt.negi(400, 245, r, 9, 80) + (clear ? '<path d="M450 240 q12 -16 26 -6 q-10 10 -26 6z" fill="#4c9a3a"/>' : '');
     } else if (d.plate === 'rice') {
-      bg = '<path d="M210 240 q190 180 380 0 z" fill="#5a4636"/><ellipse cx="400" cy="240" rx="190" ry="46" fill="#3e2f24"/><ellipse cx="400" cy="244" rx="176" ry="38" fill="#fffaf0"/>';
-      food = `<g class="bite">${fishOn(400, 225, 260, 'filter:sepia(.8) brightness(.9)')}${[-120, -80, 90, 130].map(dx => `<ellipse cx="${400 + dx}" cy="${250 + (dx > 0 ? -4 : 4)}" rx="8" ry="4" fill="#f0e2c0"/>`).join('')}</g>`;
-      garnish = '<text x="640" y="330" font-size="50" text-anchor="middle">🍚</text>';
+      bg = '<path d="M200 240 q200 190 400 0 z" fill="#4a3a2c"/><path d="M205 246 q195 160 390 0" stroke="#6b5440" stroke-width="5" fill="none"/><ellipse cx="400" cy="240" rx="200" ry="48" fill="#2e241c"/>';
+      food = `<g class="bite">${CookArt.rice(400, 244, 184, 38, r, 0.3)}${CookArt.wholeFish(f, 400, 226, 250, { seed: 90, burnt })}</g>`;
+      garnish = '<path d="M520 240 q14 -20 30 -8 q-12 12 -30 8z M535 246 q18 -10 28 4 q-16 6 -28 -4z" fill="#5aa04a"/>';
     }
-    work.innerHTML = bg + food + garnish;
+    work.innerHTML = bg + garnish + food;
     confetti(App.stage, 30);
     Sfx.fanfare();
     App.say(`${name}、できあがり!${n > 1 ? `\n${n}ひきぶん、みんなで たべられるね。` : ''}\nさかなの いのちを いただくよ。てを あわせて「いただきます」!`, 'wow');
