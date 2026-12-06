@@ -1439,8 +1439,8 @@ Scenes.caught = {
           onClick: () => {
             fishEl.classList.add('to-bucket');
             Sfx.pop();
-            Cooler.add(fish, size);
-            finish('たべる ぶんだけ もってかえろうね。\nクーラーボックスに いれたよ。「おうちで りょうり」で たべられるよ!');
+            Cooler.add(fish, size, multi);
+            finish(`たべる ぶんだけ もってかえろうね。\n${multi > 1 ? `${multi}ひき ぜんぶ ` : ''}クーラーボックスに いれたよ。「おうちで りょうり」で たべられるよ!`);
           },
         }),
       );

@@ -7,8 +7,27 @@ const NO_SCALE = ['kawahagi', 'tachiuo']; // うろこが ない さかな
 // クーラーボックス（もってかえった さかな）
 const Cooler = {
   list() { return Save.data.cooler || (Save.data.cooler = []); },
-  add(fish, size) { this.list().push({ id: fish.id, size }); Save.write(); },
-  take(i) { const e = this.list().splice(i, 1)[0]; Save.write(); return e; },
+  // n ひき いっぺんに つれた ときは ぜんぶ いれる（size は いちばん おおきい さかな）
+  add(fish, size, n = 1) {
+    for (let i = 0; i < n; i++) {
+      const sz = i === 0 ? size : Math.round(fish.size[0] + (size - fish.size[0]) * (0.5 + Math.random() * 0.5));
+      this.list().push({ id: fish.id, size: sz });
+    }
+    Save.write();
+  },
+  // おなじ さかなを まとめる
+  groups() {
+    const g = {};
+    this.list().forEach(e => { (g[e.id] = g[e.id] || { id: e.id, n: 0, max: 0 }); g[e.id].n++; g[e.id].max = Math.max(g[e.id].max, e.size); });
+    return Object.values(g);
+  },
+  // おなじ さかなを ぜんぶ とりだす
+  takeAll(id) {
+    const out = this.list().filter(e => e.id === id);
+    Save.data.cooler = this.list().filter(e => e.id !== id);
+    Save.write();
+    return out;
+  },
   count() { return this.list().length; },
 };
 
@@ -30,10 +49,10 @@ const fishInner = f => Art.fish(f).replace(/^\s*<svg[^>]*>|<\/svg>\s*$/g, '');
 function pickCookFish() {
   const wrap = h(`<div class="methods"><div class="shop-head">🧊 クーラーボックス</div><div class="cook-grid"></div></div>`);
   const grid = wrap.querySelector('.cook-grid');
-  Cooler.list().forEach((e, i) => {
-    const f = FISH_BY_ID[e.id];
-    const card = h(`<button class="zcard"><span class="cook-fish">${Art.fish(f)}</span><span class="zname">${f.name}</span><span class="zcount">📏 ${e.size}センチ</span></button>`);
-    card.addEventListener('click', () => { Sfx.pop(); pickDish(i); });
+  Cooler.groups().forEach(g => {
+    const f = FISH_BY_ID[g.id];
+    const card = h(`<button class="zcard"><span class="cook-fish">${Art.fish(f)}</span>${g.n > 1 ? `<span class="cook-n">×${g.n}</span>` : ''}<span class="zname">${f.name}</span><span class="zcount">${g.n > 1 ? `${g.n}ひき ・ いちばん ` : '📏 '}${g.max}センチ</span></button>`);
+    card.addEventListener('click', () => { Sfx.pop(); pickDish(g.id); });
     grid.appendChild(card);
   });
   App.stage.replaceChildren(wrap);
@@ -41,46 +60,47 @@ function pickCookFish() {
   App.setControls(App.btn('🏠 もどる', { cls: 'gray', onClick: () => App.go('title') }));
 }
 
-function pickDish(idx) {
-  const e = Cooler.list()[idx];
-  const f = FISH_BY_ID[e.id];
-  const dishes = COOK[f.id] || ['shioyaki'];
-  const wrap = h(`<div class="methods"><div class="shop-head store-head"><span>🍳 ${f.name}を どう たべる?</span><span class="coin-chip big">🪙 ${Shop.coins()}</span></div><div class="cook-grid dish-grid"></div></div>`);
+function pickDish(id) {
+  const f = FISH_BY_ID[id];
+  const n = Cooler.list().filter(e => e.id === id).length;
+  const menu = COOK[f.id] || [['shioyaki']];
+  const wrap = h(`<div class="methods"><div class="shop-head store-head"><span>🍳 ${f.name}${n > 1 ? `（${n}ひき）` : ''}を どう たべる?</span><span class="coin-chip big">🪙 ${Shop.coins()}</span></div><div class="cook-grid dish-grid"></div></div>`);
   const grid = wrap.querySelector('.cook-grid');
   const back = App.btn('◀', { cls: 'gray', onClick: pickCookFish });
-  dishes.forEach(id => {
-    const d = DISHES[id];
-    const n = (Save.data.cooked || {})[id] || 0;
-    const card = h(`<button class="mcard"><span class="w-ico">${d.icon}</span><span class="m-name">${d.name}</span><span class="m-fish">🪙 ${d.cost}${n ? ` ・ ${n}かい つくったよ` : ''}</span></button>`);
+  menu.forEach(entry => {
+    const d = DISHES[entry[0]];
+    const name = dishName(f, entry);
+    const made = (Save.data.cooked || {})[name] || 0;
+    const card = h(`<button class="mcard"><span class="w-ico">${d.icon}</span><span class="m-name">${name}</span><span class="m-fish">🪙 ${d.cost}${made ? ` ・ ${made}かい つくったよ` : ''}</span></button>`);
     card.addEventListener('click', () => {
       Sfx.pop();
       grid.querySelectorAll('.mcard').forEach(c => c.classList.toggle('selected', c === card));
       if (Shop.coins() < d.cost) {
-        App.say(`${d.name}には ${d.need}が いるよ。${d.cost}コイン かかるけど、いまは ${Shop.coins()}コイン。\nコインが たりないね。さかなを つって ためよう!`, 'think');
+        App.say(`${name}は ${d.cost}コイン かかるよ。いまは ${Shop.coins()}コイン。\nコインが たりないね。さかなを つって ためよう!`, 'think');
         App.setControls(back);
         return;
       }
-      App.say(`${d.name}には ${d.need}が いるよ。\n${d.cost}コインで ざいりょうを かって つくる?`);
-      App.setControls(back, App.btn(`🪙 ${d.cost}で ざいりょうを かう`, {
+      App.say(`${name}は ${d.cost}コインで つくれるよ。${n > 1 ? `\n${n}ひき ぜんぶ いっしょに つくるよ。` : ''}\nつくる?`);
+      App.setControls(back, App.btn(`🪙 ${d.cost}で つくる`, {
         cls: 'big green pulse',
         onClick: () => {
           if (Shop.coins() < d.cost) return;
           Shop.add(-d.cost);
           Sfx.coin();
-          const fish = Cooler.take(idx);
-          startCooking(f, fish.size, id);
+          startCooking(f, Cooler.takeAll(id).length, entry[0], name);
         },
       }));
     });
     grid.appendChild(card);
   });
   App.stage.replaceChildren(wrap);
-  App.say(`${f.name}は ${dishes.map(id => DISHES[id].name).join('や ')}が おいしいよ。\nりょうりには ざいりょうの コインが かかるよ。どれに する?`);
+  App.say(`${f.name}${n > 1 ? `が ${n}ひき あるね。` : 'は'} ${menu.map(e => dishName(f, e)).join('、')}が つくれるよ。\nどれに する?`);
   App.setControls(back);
 }
 
-function startCooking(f, size, dishId) {
+function startCooking(f, n, dishId, name) {
   const d = DISHES[dishId];
+  const fl = fleshOf(f);
   const NS = 'http://www.w3.org/2000/svg';
   const wrap = h(`
     <div class="cook">
@@ -101,7 +121,7 @@ function startCooking(f, size, dishId) {
   const stepEl = wrap.querySelector('.cook-step');
   const gauge = wrap.querySelector('.cook-gauge'), gFill = gauge.querySelector('.cg-fill'), gLbl = gauge.querySelector('.cg-lbl');
   const st = { burnt: false, good: 0 };
-  const steps = ['🧼 てを あらう', ...(NO_SCALE.includes(f.id) ? [] : ['🐟 うろこ']), '🔪 さばく', d.how === 'kiru' ? '🍣 もりつけ' : `${d.icon} ${{ yaku: 'やく', niru: 'にる', ageru: 'あげる' }[d.how]}`, '😋 たべる'];
+  const steps = ['🧼 てを あらう', ...(NO_SCALE.includes(f.id) ? [] : ['🐟 うろこ']), '🔪 さばく', d.how === 'kiru' ? (d.plate === 'mound' ? '🥢 たたく' : '🍣 もりつけ') : `${d.icon} ${{ yaku: 'やく', niru: 'にる', ageru: 'あげる' }[d.how]}`, '😋 たべる'];
   let stepI = 0;
   const showSteps = () => { stepEl.innerHTML = steps.map((s, i) => `<span class="${i < stepI ? 'done' : i === stepI ? 'now' : ''}">${s}</span>`).join(''); };
   const nextStep = () => { stepI++; showSteps(); };
@@ -122,7 +142,7 @@ function startCooking(f, size, dishId) {
   const wash = () => {
     work.innerHTML = `<text x="400" y="230" text-anchor="middle" font-size="150">🚰</text><text x="400" y="380" text-anchor="middle" font-size="110">🙌</text><g id="bub"></g>`;
     const bub = work.querySelector('#bub');
-    App.say(`${f.name}の ${d.name}を つくろう!\nまずは せっけんで てを あらうよ。さかなを さわる まえと あとは、かならず てを あらおうね。\nボタンを おしつづけて ごしごし!`);
+    App.say(`${name}を つくろう!${n > 1 ? `（${n}ひきぶん）` : ''}\nまずは せっけんで てを あらうよ。さかなを さわる まえと あとは、かならず てを あらおうね。\nボタンを おしつづけて ごしごし!`);
     App.setControls(holdBtn('🧼 ごしごし あらう', {
       speed: 0.45,
       onProgress: () => {
@@ -186,7 +206,7 @@ function startCooking(f, size, dishId) {
   const knife = () => {
     work.innerHTML = board + fishOn(400, 300, 380) + '<text x="640" y="250" font-size="90" text-anchor="middle">🔪</text>';
     App.say(d.how === 'kiru'
-      ? 'つぎは さかなを さばいて、おさしみに きるよ。\nほうちょうは どうする?'
+      ? `つぎは さかなを さばいて、${d.plate === 'mound' ? 'こまかく きる' : 'おさしみに きる'}よ。\nほうちょうは どうする?`
       : 'つぎは さかなの おなかを ひらいて、はらわた（ないぞう）を とるよ。\nほうちょうは どうする?');
     let miss = false;
     const self = App.btn('🔪 じぶんで きる', {
@@ -209,7 +229,7 @@ function startCooking(f, size, dishId) {
         App.after(1500, () => { Sfx.whoosh(); text('トントン', 430, 230, 'big'); });
         App.after(2600, () => {
           nextStep();
-          if (d.how === 'kiru') plateSashimi(); else cookFire();
+          if (d.how === 'kiru') plateRaw(); else cookFire();
         });
       },
     });
@@ -265,7 +285,7 @@ function startCooking(f, size, dishId) {
       } else {
         gauge.hidden = true;
         App.setControls();
-        App.say(st.burnt ? 'すこし こげちゃったけど、できあがり!\nこげた ところは のこしても いいよ。' : `おいしそうな ${d.name}が できたよ!`, st.burnt ? 'think' : 'wow');
+        App.say(st.burnt ? 'すこし こげちゃったけど、できあがり!\nこげた ところは のこしても いいよ。' : `おいしそうな ${name}が できたよ!`, st.burnt ? 'think' : 'wow');
         App.after(1600, () => { nextStep(); plate(); });
       }
     };
@@ -288,21 +308,28 @@ function startCooking(f, size, dishId) {
     });
   };
 
-  /* ── 4b. さしみ: おさらに ならべる ── */
-  const plateSashimi = () => {
-    work.innerHTML = '<ellipse cx="400" cy="330" rx="260" ry="80" fill="#fff" stroke="#9fc3e6" stroke-width="8"/><g id="slices"></g><text x="250" y="330" font-size="60" text-anchor="middle">🌿</text>';
+  /* ── 4b. さしみ: おさらに ならべる / なめろう: トントン たたく ── */
+  const slice = (x, y) => `<g transform="translate(${x} ${y}) rotate(-25)"><rect x="-22" y="-34" width="44" height="68" rx="12" fill="${fl}" stroke="${f.body}" stroke-width="6"/></g>`;
+  const plateRaw = () => {
+    const mound = d.plate === 'mound';
+    work.innerHTML = (mound ? board : '<ellipse cx="400" cy="330" rx="260" ry="80" fill="#fff" stroke="#9fc3e6" stroke-width="8"/><text x="250" y="330" font-size="60" text-anchor="middle">🌿</text>') + '<g id="slices"></g>';
     const sl = work.querySelector('#slices');
-    App.say(`${d.tip}\nきった おさしみを おさらに ならべよう! ひかっている ところを タッチしてね。`);
-    const spots = [[330, 315], [380, 325], [430, 335], [480, 345], [530, 355]];
-    let n = 0;
+    App.say(mound
+      ? `${d.tip}\nひかっている ところを タッチして、いっしょに トントン しよう!`
+      : `${d.tip}\nきった おさしみを おさらに ならべよう! ひかっている ところを タッチしてね。`);
+    const spots = mound ? [[320, 300], [380, 320], [440, 300], [500, 320], [400, 290]] : [[330, 315], [380, 325], [430, 335], [480, 345], [530, 355]];
+    let k = 0;
     spots.forEach(([x, y]) => {
-      tapSpot(svg.querySelector('#work'), x, y - 20, 26, c => {
+      tapSpot(work, x, y - 20, 26, c => {
         c.remove();
         Sfx.pop();
-        sl.insertAdjacentHTML('beforeend', `<g transform="translate(${x} ${y - 20}) rotate(-25)"><rect x="-22" y="-34" width="44" height="68" rx="12" fill="#fbe1d3" stroke="${f.body}" stroke-width="6"/></g>`);
-        if (++n === spots.length) {
+        if (mound) {
+          text('トントン', x, y - 50, 'small');
+          sl.innerHTML = `<ellipse cx="400" cy="300" rx="${40 + k * 18}" ry="${16 + k * 6}" fill="#d9a07a"/><ellipse cx="400" cy="296" rx="${30 + k * 14}" ry="${10 + k * 4}" fill="${fl}" opacity=".7"/>`;
+        } else sl.insertAdjacentHTML('beforeend', slice(x, y - 20));
+        if (++k === spots.length) {
           Sfx.good();
-          App.say('きれいに ならんだね! おしょうゆを つけて たべよう。', 'wow');
+          App.say(mound ? 'ねばりが でて、なめろうの できあがり!' : 'きれいに ならんだね! おしょうゆを つけて たべよう。', 'wow');
           App.after(1400, () => { nextStep(); plate(); });
         }
       });
@@ -312,46 +339,70 @@ function startCooking(f, size, dishId) {
 
   /* ── 5. もりつけて いただきます ── */
   const plate = () => {
+    const burnt = st.burnt;
+    const many = Math.min(3, n); // さかなが おおいと おさらの うえも ふえる
     const plateBg = '<ellipse cx="400" cy="320" rx="270" ry="85" fill="#fff" stroke="#9fc3e6" stroke-width="8"/>';
-    const tint = st.burnt ? 'filter:sepia(1) brightness(.55)' : d.how === 'niru' ? 'filter:sepia(.9) brightness(.75)' : 'filter:sepia(.8) brightness(.85)';
-    let food;
-    if (d.how === 'kiru') {
-      food = [330, 380, 430, 480, 530].map((x, i) => `<g class="bite" transform="translate(${x} ${295 + i * 10}) rotate(-25)"><rect x="-22" y="-34" width="44" height="68" rx="12" fill="#fbe1d3" stroke="${f.body}" stroke-width="6"/></g>`).join('')
-        + '<text x="250" y="330" font-size="60" text-anchor="middle">🌿</text><ellipse cx="620" cy="345" rx="40" ry="14" fill="#5a2e14"/>';
-    } else if (d.how === 'ageru') {
-      food = [[320, 300], [400, 290], [480, 300], [360, 330], [440, 330]].map(([x, y]) => `<ellipse class="bite" cx="${x}" cy="${y}" rx="46" ry="24" fill="${st.burnt ? '#7a4a1e' : '#e9a93c'}" stroke="${st.burnt ? '#4a2a10' : '#c47f1e'}" stroke-width="4"/>`).join('')
-        + '<text x="590" y="320" font-size="60" text-anchor="middle">🥬</text><text x="230" y="335" font-size="44" text-anchor="middle">🍋</text>';
-    } else {
-      food = `<g class="bite" style="${tint}">${fishOn(400, 300, 360)}</g>`
-        + `${d.how === 'yaku' ? '<path d="M300 280 l20 40 M350 275 l20 40 M400 275 l20 40 M450 278 l20 40" stroke="#5a3a1a" stroke-width="7" opacity=".55"/>' : ''}`
-        + (d.how === 'yaku' ? '<text x="590" y="340" font-size="50" text-anchor="middle">🍋</text>' : '<text x="590" y="340" font-size="50" text-anchor="middle">🥢</text>');
+    const fishes = (w, tint) => Array.from({ length: many }, (_, i) => fishOn(400 + (i - (many - 1) / 2) * 70, 300 - (i - (many - 1) / 2) * 12, w - (many - 1) * 40, tint)).join('');
+    let food = '', bg = plateBg, garnish = '';
+    if (d.plate === 'whole') {
+      const tint = burnt ? 'filter:sepia(1) brightness(.55)' : d.glaze ? 'filter:sepia(1) saturate(2.2) brightness(.62)' : 'filter:sepia(.8) brightness(.85)';
+      food = `<g class="bite">${fishes(340, tint)}${d.glaze ? '<path d="M290 300 q110 -30 220 0" stroke="#5a2a0a" stroke-width="10" fill="none" opacity=".5"/>' : '<path d="M300 280 l20 40 M350 275 l20 40 M400 275 l20 40 M450 278 l20 40" stroke="#5a3a1a" stroke-width="7" opacity=".5"/>'}</g>`;
+      garnish = d.glaze ? '<text x="600" y="345" font-size="50" text-anchor="middle">🥬</text>' : '<text x="600" y="345" font-size="50" text-anchor="middle">🍋</text>';
+    } else if (d.plate === 'stew') {
+      bg = `<ellipse cx="400" cy="320" rx="270" ry="85" fill="#3f6fa0"/><ellipse cx="400" cy="314" rx="240" ry="66" fill="${d.miso ? '#b5783a' : '#6b3a1a'}"/>`;
+      food = `<g class="bite">${fishes(320, d.miso ? 'filter:sepia(1) brightness(.8)' : 'filter:sepia(1) brightness(.55)')}</g>`;
+      garnish = name.includes('だいこん') ? '<ellipse cx="560" cy="340" rx="48" ry="22" fill="#e8c890"/><ellipse cx="250" cy="335" rx="44" ry="20" fill="#e8c890"/>' : '<text x="600" y="350" font-size="44" text-anchor="middle">🫚</text>';
+    } else if (d.plate === 'fried') {
+      const col = burnt ? ['#6e4018', '#40240c'] : dishId === 'tempura' ? ['#f2d98c', '#d9b25a'] : dishId === 'karaage' ? ['#c9822e', '#8f561a'] : ['#e5a540', '#b87a22'];
+      const pos = [[320, 300], [400, 290], [480, 300], [360, 330], [440, 330], [280, 330], [520, 330], [400, 345]].slice(0, Math.min(8, 3 + n * 2));
+      food = pos.map(([x, y]) => `<g class="bite"><ellipse cx="${x}" cy="${y}" rx="46" ry="24" fill="${col[0]}" stroke="${col[1]}" stroke-width="4"/>${d.crumb ? [-20, -5, 10, 22].map(dx => `<circle cx="${x + dx}" cy="${y - 6 + (dx % 3) * 3}" r="3" fill="${col[1]}"/>`).join('') : ''}</g>`).join('');
+      garnish = d.veg ? '<path d="M240 300 h120 M250 315 h110 M440 285 h120" stroke="#ff8a3d" stroke-width="7"/><path d="M260 330 h100 M450 300 h100" stroke="#6fbf4a" stroke-width="6"/>'
+        : dishId === 'tempura' ? '<text x="600" y="330" font-size="50" text-anchor="middle">🧂</text>' : '<text x="600" y="320" font-size="58" text-anchor="middle">🥬</text><text x="225" y="335" font-size="44" text-anchor="middle">🍋</text>';
+    } else if (d.plate === 'sashimi') {
+      const xs = [300, 345, 390, 435, 480, 525, 570].slice(0, Math.min(7, 5 + (n - 1) * 2));
+      food = xs.map((x, i) => `<g class="bite">${slice(x, 285 + i * 9)}</g>`).join('');
+      garnish = '<text x="235" y="330" font-size="60" text-anchor="middle">🌿</text><ellipse cx="620" cy="360" rx="36" ry="12" fill="#5a2e14"/>';
+    } else if (d.plate === 'mound') {
+      food = `<g class="bite"><ellipse cx="400" cy="305" rx="${110 + many * 20}" ry="${36 + many * 6}" fill="#d9a07a"/><ellipse cx="400" cy="298" rx="${85 + many * 15}" ry="${24 + many * 4}" fill="${fl}" opacity=".7"/>${[-50, -20, 15, 45, 70].map((dx, i) => `<circle cx="${400 + dx}" cy="${292 + (i % 2) * 10}" r="5" fill="#6fbf4a"/>`).join('')}</g>`;
+      garnish = '<text x="250" y="330" font-size="60" text-anchor="middle">🌿</text>';
+    } else if (d.plate === 'bowl') {
+      bg = '<path d="M240 250 q160 170 320 0 z" fill="#b8322a"/><ellipse cx="400" cy="250" rx="160" ry="40" fill="#8a2a22"/><ellipse cx="400" cy="254" rx="148" ry="32" fill="#c9924a"/>';
+      const balls = name.includes('つみれ');
+      food = `<g class="bite">${balls ? [[350, 250], [400, 258], [450, 250]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="20" fill="#9b8a7a"/>`).join('') : '<path d="M330 252 q30 -18 60 0 q-30 14 -60 0 M410 258 q30 -18 60 0 q-30 14 -60 0" fill="#f1e6da" stroke="#d8c6b0" stroke-width="2"/>'}${[-60, -30, 0, 30, 60].map(dx => `<circle cx="${400 + dx}" cy="${246 + (dx % 20 === 0 ? 6 : -2)}" r="5" fill="#6fbf4a"/>`).join('')}</g>`;
+      garnish = '<text x="620" y="320" font-size="50" text-anchor="middle">🥢</text>';
+    } else if (d.plate === 'rice') {
+      bg = '<path d="M210 240 q190 180 380 0 z" fill="#5a4636"/><ellipse cx="400" cy="240" rx="190" ry="46" fill="#3e2f24"/><ellipse cx="400" cy="244" rx="176" ry="38" fill="#fffaf0"/>';
+      food = `<g class="bite">${fishOn(400, 225, 260, 'filter:sepia(.8) brightness(.9)')}${[-120, -80, 90, 130].map(dx => `<ellipse cx="${400 + dx}" cy="${250 + (dx > 0 ? -4 : 4)}" rx="8" ry="4" fill="#f0e2c0"/>`).join('')}</g>`;
+      garnish = '<text x="640" y="330" font-size="50" text-anchor="middle">🍚</text>';
     }
-    work.innerHTML = plateBg + food;
+    work.innerHTML = bg + food + garnish;
     confetti(App.stage, 30);
     Sfx.fanfare();
-    App.say(`${f.name}の ${d.name}、できあがり!\nさかなの いのちを いただくよ。てを あわせて「いただきます」!`, 'wow');
+    App.say(`${name}、できあがり!${n > 1 ? `\n${n}ひきぶん、みんなで たべられるね。` : ''}\nさかなの いのちを いただくよ。てを あわせて「いただきます」!`, 'wow');
     App.setControls(App.btn('🙏 いただきます!', { cls: 'big pulse green', onClick: eat }));
   };
 
   const eat = () => {
     const bites = [...work.querySelectorAll('.bite')];
-    const total = d.how === 'kiru' || d.how === 'ageru' ? bites.length : 4;
-    let n = 0;
-    App.say(d.how === 'kiru' || d.how === 'ageru'
+    const pieces = bites.length > 1;
+    const total = pieces ? bites.length : 4;
+    const bony = ['whole', 'stew', 'bowl', 'rice'].includes(d.plate);
+    let k = 0;
+    App.say(!bony
       ? 'たべものを タッチして たべよう! もぐもぐ。'
       : 'さかなを タッチして たべよう!\nさかなには ほねが あるから、よく みて ゆっくり たべようね。');
     App.setControls();
     const tap = h('<button class="eat-hit" aria-label="たべる"></button>');
     wrap.appendChild(tap);
     tap.addEventListener('click', () => {
-      if (n >= total) return;
-      n++;
+      if (k >= total) return;
+      k++;
       Sfx.pop();
-      text(['もぐもぐ', 'おいしい!', 'ぱくっ', 'うまうま'][n % 4], 330 + Math.random() * 140, 220, 'big');
-      if (bites.length === total) bites[n - 1].setAttribute('opacity', '0');
-      else bites[0].setAttribute('opacity', String(1 - n / total));
-      if (n === 2 && d.how !== 'kiru' && d.how !== 'ageru') App.say('ほねが あったら、はしで よけて おさらの はしに おこうね。');
-      if (n >= total) {
+      text(['もぐもぐ', 'おいしい!', 'ぱくっ', 'うまうま'][k % 4], 330 + Math.random() * 140, 220, 'big');
+      if (pieces) bites[k - 1].setAttribute('opacity', '0');
+      else bites[0].setAttribute('opacity', String(1 - k / total));
+      if (k === 2 && bony) App.say('ほねが あったら、はしで よけて おさらの はしに おこうね。');
+      if (k >= total) {
         tap.remove();
         finish();
       }
@@ -360,14 +411,14 @@ function startCooking(f, size, dishId) {
 
   const finish = () => {
     Save.data.cooked = Save.data.cooked || {};
-    const first = !Save.data.cooked[dishId];
-    Save.data.cooked[dishId] = (Save.data.cooked[dishId] || 0) + 1;
+    const first = !Save.data.cooked[name];
+    Save.data.cooked[name] = (Save.data.cooked[name] || 0) + 1;
     Save.write();
     Sfx.good();
     nextStep();
-    App.say(`ごちそうさまでした!${first ? ` はじめての ${d.name}、じょうずに できたね!` : ''}\nたべおわったら また てを あらおうね。じぶんで つった さかなは とくべつ おいしいね!`, 'wow');
+    App.say(`ごちそうさまでした!${first ? ` はじめての ${name}、じょうずに できたね!` : ''}\nたべおわったら また てを あらおうね。じぶんで つった さかなは とくべつ おいしいね!`, 'wow');
     App.setControls(
-      ...(Cooler.count() ? [App.btn(`🍳 もう 1ぴき りょうり（のこり ${Cooler.count()}）`, { cls: 'big pulse', onClick: () => App.go('cook') })] : []),
+      ...(Cooler.count() ? [App.btn(`🍳 ほかの さかなも りょうり（のこり ${Cooler.count()}ひき）`, { cls: 'big pulse', onClick: () => App.go('cook') })] : []),
       App.btn('🎣 つりに いく', { cls: Cooler.count() ? 'green' : 'big pulse green', onClick: () => (Loadout.ready() ? App.go('when') : App.go('shop')) }),
       App.btn('🏠', { cls: 'gray', onClick: () => App.go('title') }),
     );

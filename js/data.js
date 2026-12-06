@@ -142,7 +142,7 @@ const TIPS = {
     { icon: '📏', name: 'ちいさい さかなは にがそう', say: 'ちいさい さかなは うみに かえすと、おおきく なって また あえるよ。' },
   ],
 };
-const TIP_TAGS = { quiz: 'あんぜん クイズ', need: 'ひつような もの', handy: 'あると べんりな もの', trivia: 'つり まめちしき' };
+const TIP_TAGS = { quiz: 'あんぜん クイズ', handy: 'あると べんりな もの', trivia: 'つり まめちしき' };
 
 let lastTip = null;
 function pickTip() {
@@ -252,27 +252,57 @@ const FISH_BY_ID = Object.fromEntries(FISH.map(f => [f.id, f]));
 const fishCoins = (f, size) => Math.round(RARITY[f.rarity].coin * Math.max(0.7, Math.min(1.6, size / ((f.size[0] + f.size[1]) / 2))));
 
 /* ───────── おうちで りょうり ─────────
-   how: yaku やく（とちゅうで ひっくりかえす） / niru にる / ageru あげる / kiru さしみ（ひを つかわない）
-   tip: つくる ときに クマせんせいが おしえる こと
-   cost: ざいりょう（しお・あぶら など）の コイン / need: かう ざいりょう */
+   DISHES は りょうりの しゅるい（つくりかた）。
+   how:   yaku やく（とちゅうで ひっくりかえす） / niru にる / ageru あげる / kiru ほうちょうで きる（ひを つかわない）
+   plate: できあがりの みため（whole まるごと / stew にもの / fried あげもの / sashimi さしみ / mound たたき / bowl おわん / rice ごはん）
+   cost:  つくるのに かかる コイン / tip: つくる ときに クマせんせいが おしえる こと */
 const DISHES = {
-  shioyaki: { name: 'しおやき', icon: '🔥', how: 'yaku', cost: 10, need: 'しお', tip: 'しおを ふって やくよ。なかまで しっかり やこうね。' },
-  nitsuke: { name: 'にざかな', icon: '🍲', how: 'niru', cost: 20, need: 'しょうゆと さとう', tip: 'しょうゆと さとうで あまからく にるよ。' },
-  tempura: { name: 'てんぷら', icon: '🍤', how: 'ageru', cost: 30, need: 'あぶらと こむぎこ', tip: 'ころもを つけて あげるよ。あぶらは はねるから おとなが いれるよ。' },
-  karaage: { name: 'からあげ', icon: '🍗', how: 'ageru', cost: 30, need: 'あぶらと かたくりこ', tip: 'こなを まぶして カラッと あげるよ。あぶらは はねるから おとなが いれるよ。' },
-  fry: { name: 'フライ', icon: '🍽️', how: 'ageru', cost: 30, need: 'あぶらと パンこ', tip: 'パンこを つけて サクサクに あげるよ。あぶらは はねるから おとなが いれるよ。' },
-  sashimi: { name: 'おさしみ', icon: '🍣', how: 'kiru', cost: 15, need: 'しょうゆ', tip: 'つれたての しんせんな さかなを、おとなが うすく きるよ。' },
+  shioyaki: { name: 'しおやき', icon: '🔥', how: 'yaku', plate: 'whole', cost: 10, tip: 'しおを ふって やくよ。なかまで しっかり やこうね。' },
+  teriyaki: { name: 'てりやき', icon: '🍳', how: 'yaku', plate: 'whole', glaze: true, cost: 20, tip: 'フライパンで やいて、あまからい たれを からめるよ。' },
+  nitsuke: { name: 'につけ', icon: '🍲', how: 'niru', plate: 'stew', cost: 20, tip: 'しょうゆと さとうで あまからく にるよ。' },
+  misoni: { name: 'みそに', icon: '🍲', how: 'niru', plate: 'stew', miso: true, cost: 20, tip: 'みそで にると、さかなの くさみが きえて おいしいよ。' },
+  soup: { name: 'おしる', icon: '🥣', how: 'niru', plate: 'bowl', cost: 15, tip: 'ほねから おいしい だしが でるよ。' },
+  meshi: { name: 'たきこみごはん', icon: '🍚', how: 'niru', plate: 'rice', cost: 30, tip: 'おこめの うえに さかなを のせて、いっしょに たくよ。' },
+  tempura: { name: 'てんぷら', icon: '🍤', how: 'ageru', plate: 'fried', cost: 30, tip: 'ころもを つけて あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  karaage: { name: 'からあげ', icon: '🍗', how: 'ageru', plate: 'fried', cost: 30, tip: 'こなを まぶして カラッと あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  fry: { name: 'フライ', icon: '🍽️', how: 'ageru', plate: 'fried', crumb: true, cost: 30, tip: 'パンこを つけて サクサクに あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  nanban: { name: 'なんばんづけ', icon: '🥕', how: 'ageru', plate: 'fried', veg: true, cost: 30, tip: 'あげた さかなを、やさいと すっぱい たれに つけるよ。ほねまで やわらかく なるよ。' },
+  sashimi: { name: 'おさしみ', icon: '🍣', how: 'kiru', plate: 'sashimi', cost: 15, tip: 'つれたての しんせんな さかなを、おとなが うすく きるよ。' },
+  namero: { name: 'なめろう', icon: '🥢', how: 'kiru', plate: 'mound', cost: 15, tip: 'さかなを みそと ねぎと いっしょに、ほうちょうで トントン たたくよ。りょうしさんの りょうりだよ。' },
 };
-// さかなごとに つくれる りょうり
+// さかなごとに つくれる りょうり: [しゅるい, とくべつな なまえ（なければ「○○の しおやき」）]
 const COOK = {
-  haze: ['tempura', 'karaage'], kisu: ['tempura', 'shioyaki'], megochi: ['tempura'], karei: ['nitsuke', 'karaage'],
-  ishimochi: ['shioyaki', 'fry'], kawahagi: ['sashimi', 'nitsuke'], hirame: ['sashimi', 'fry'],
-  aji: ['fry', 'shioyaki', 'sashimi'], iwashi: ['fry', 'shioyaki'], sappa: ['fry', 'karaage'], saba: ['shioyaki', 'nitsuke'],
-  sodagatsuo: ['shioyaki', 'nitsuke'], umitanago: ['shioyaki', 'nitsuke'], mebaru: ['nitsuke', 'shioyaki'],
-  mejina: ['shioyaki', 'sashimi'], kurodai: ['shioyaki', 'sashimi'], tai: ['sashimi', 'shioyaki'], ishidai: ['sashimi', 'shioyaki'],
-  kamasu: ['shioyaki', 'fry'], tachiuo: ['shioyaki', 'fry'], suzuki: ['shioyaki', 'sashimi'], inada: ['sashimi', 'shioyaki'],
-  buri: ['sashimi', 'shioyaki'], kasago: ['karaage', 'nitsuke'], murasoi: ['karaage', 'nitsuke'], ainame: ['shioyaki', 'nitsuke'],
+  haze: [['tempura', 'ハゼの てんぷら'], ['karaage']],
+  kisu: [['tempura', 'キスの てんぷら'], ['shioyaki']],
+  megochi: [['tempura', 'メゴチの てんぷら'], ['karaage']],
+  karei: [['nitsuke', 'カレイの につけ'], ['karaage']],
+  ishimochi: [['shioyaki'], ['soup', 'イシモチの みそしる']],
+  kawahagi: [['sashimi', 'カワハギの きもじょうゆ さしみ'], ['nitsuke']],
+  hirame: [['sashimi', 'ヒラメの えんがわ さしみ'], ['fry']],
+  aji: [['fry', 'アジフライ'], ['namero', 'アジの なめろう'], ['shioyaki']],
+  iwashi: [['fry', 'イワシフライ'], ['soup', 'イワシの つみれじる'], ['nitsuke', 'イワシの うめに']],
+  sappa: [['nanban', 'サッパの なんばんづけ'], ['karaage']],
+  saba: [['misoni', 'サバの みそに'], ['shioyaki']],
+  sodagatsuo: [['teriyaki'], ['shioyaki']],
+  umitanago: [['shioyaki'], ['nitsuke']],
+  mebaru: [['nitsuke', 'メバルの につけ'], ['karaage']],
+  mejina: [['shioyaki'], ['sashimi']],
+  kurodai: [['shioyaki'], ['sashimi']],
+  tai: [['meshi', 'たいめし'], ['sashimi', 'タイの おさしみ'], ['soup', 'タイの うしおじる']],
+  ishidai: [['sashimi', 'イシダイの おさしみ'], ['shioyaki']],
+  kamasu: [['shioyaki', 'カマスの しおやき'], ['fry']],
+  tachiuo: [['shioyaki', 'タチウオの しおやき'], ['fry']],
+  suzuki: [['shioyaki'], ['fry']],
+  inada: [['sashimi'], ['teriyaki']],
+  buri: [['teriyaki', 'ブリの てりやき'], ['nitsuke', 'ぶりだいこん'], ['sashimi']],
+  kasago: [['karaage', 'カサゴの からあげ'], ['soup', 'カサゴの みそしる']],
+  murasoi: [['karaage'], ['nitsuke']],
+  ainame: [['shioyaki'], ['nitsuke']],
 };
+// みの いろ（さしみ・なめろう）
+const FLESH = { buri: '#e2756c', inada: '#e8857a', sodagatsuo: '#c94f4f', saba: '#e9958a', aji: '#eda79a', iwashi: '#e39a8f', sappa: '#efb3a6', mejina: '#f4d6cc', ishidai: '#f6ded4', kurodai: '#f6dcd2', tai: '#f9dfd6' };
+const fleshOf = f => FLESH[f.id] || '#fbe9e0';
+const dishName = (f, [type, special]) => special || `${f.name}の ${DISHES[type].name}`;
 
 // ときどき つれる ごみ（うみを きれいに しよう）
 const JUNK = [
