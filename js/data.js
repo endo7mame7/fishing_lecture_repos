@@ -251,6 +251,28 @@ const FISH_BY_ID = Object.fromEntries(FISH.map(f => [f.id, f]));
 // さかなの ねだん（コイン）: レアどと おおきさで きまる
 const fishCoins = (f, size) => Math.round(RARITY[f.rarity].coin * Math.max(0.7, Math.min(1.6, size / ((f.size[0] + f.size[1]) / 2))));
 
+/* ───────── おうちで りょうり ─────────
+   how: yaku やく（とちゅうで ひっくりかえす） / niru にる / ageru あげる / kiru さしみ（ひを つかわない）
+   tip: つくる ときに クマせんせいが おしえる こと */
+const DISHES = {
+  shioyaki: { name: 'しおやき', icon: '🔥', how: 'yaku', tip: 'しおを ふって やくよ。なかまで しっかり やこうね。' },
+  nitsuke: { name: 'にざかな', icon: '🍲', how: 'niru', tip: 'しょうゆと さとうで あまからく にるよ。' },
+  tempura: { name: 'てんぷら', icon: '🍤', how: 'ageru', tip: 'ころもを つけて あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  karaage: { name: 'からあげ', icon: '🍗', how: 'ageru', tip: 'こなを まぶして カラッと あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  fry: { name: 'フライ', icon: '🍽️', how: 'ageru', tip: 'パンこを つけて サクサクに あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  sashimi: { name: 'おさしみ', icon: '🍣', how: 'kiru', tip: 'つれたての しんせんな さかなを、おとなが うすく きるよ。' },
+};
+// さかなごとに つくれる りょうり
+const COOK = {
+  haze: ['tempura', 'karaage'], kisu: ['tempura', 'shioyaki'], megochi: ['tempura'], karei: ['nitsuke', 'karaage'],
+  ishimochi: ['shioyaki', 'fry'], kawahagi: ['sashimi', 'nitsuke'], hirame: ['sashimi', 'fry'],
+  aji: ['fry', 'shioyaki', 'sashimi'], iwashi: ['fry', 'shioyaki'], sappa: ['fry', 'karaage'], saba: ['shioyaki', 'nitsuke'],
+  sodagatsuo: ['shioyaki', 'nitsuke'], umitanago: ['shioyaki', 'nitsuke'], mebaru: ['nitsuke', 'shioyaki'],
+  mejina: ['shioyaki', 'sashimi'], kurodai: ['shioyaki', 'sashimi'], tai: ['sashimi', 'shioyaki'], ishidai: ['sashimi', 'shioyaki'],
+  kamasu: ['shioyaki', 'fry'], tachiuo: ['shioyaki', 'fry'], suzuki: ['shioyaki', 'sashimi'], inada: ['sashimi', 'shioyaki'],
+  buri: ['sashimi', 'shioyaki'], kasago: ['karaage', 'nitsuke'], murasoi: ['karaage', 'nitsuke'], ainame: ['shioyaki', 'nitsuke'],
+};
+
 // ときどき つれる ごみ（うみを きれいに しよう）
 const JUNK = [
   { id: 'boot', name: 'ながぐつ', icon: '👢', say: 'ながぐつが つれた! うみに おちている ごみだね。もちかえって すてよう。' },
@@ -362,7 +384,7 @@ const Shop = {
 // つった きろく（ブラウザに ほぞん）
 const Save = {
   KEY: 'fishing-lecture-save-v1',
-  data: { caught: {}, best: {}, junk: 0, coins: 0, owned: [], tutorialDone: false, loadout: null, prepDone: {}, bgm: true },
+  data: { caught: {}, best: {}, junk: 0, coins: 0, cooler: [], cooked: {}, owned: [], tutorialDone: false, loadout: null, prepDone: {}, bgm: true },
   load() {
     try {
       const raw = localStorage.getItem(this.KEY);

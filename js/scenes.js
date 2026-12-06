@@ -26,6 +26,7 @@ Scenes.title = {
       App.btn('🏪 つりぐやさんへ', { cls: 'big pulse', onClick: () => App.go('shop') }),
       ...(again ? [again] : []),
       App.btn('📖 ずかん', { cls: 'blue', onClick: () => App.go('zukan') }),
+      ...(Cooler.count() ? [App.btn(`🍳 りょうり（${Cooler.count()}）`, { cls: '', onClick: () => App.go('cook') })] : []),
       App.btn('🛒 おみせ', { cls: '', onClick: () => App.go('store') }),
       App.btn('ℹ️', { cls: 'gray', onClick: () => App.go('version') }),
     );

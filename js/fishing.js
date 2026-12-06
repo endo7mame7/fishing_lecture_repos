@@ -1439,7 +1439,8 @@ Scenes.caught = {
           onClick: () => {
             fishEl.classList.add('to-bucket');
             Sfx.pop();
-            finish('たべる ぶんだけ もってかえろうね。\nおうちで「いただきます」しようね。');
+            Cooler.add(fish, size);
+            finish('たべる ぶんだけ もってかえろうね。\nクーラーボックスに いれたよ。「おうちで りょうり」で たべられるよ!');
           },
         }),
       );
@@ -1504,6 +1505,7 @@ function dangerHandling(fish, wrap, fishEl, factEl, finish) {
 function caughtControls() {
   App.setControls(
     App.btn('🎣 もういちど つる', { cls: 'big pulse green', onClick: () => App.go('prep', { only: 'bait' }) }),
+    ...(Cooler.count() ? [App.btn(`🍳 おうちで りょうり（${Cooler.count()}）`, { cls: '', onClick: () => App.go('cook') })] : []),
     App.btn('🏪 どうぐを かえる', { cls: '', onClick: () => App.go('shop') }),
     App.btn('📖 ずかん', { cls: 'blue', onClick: () => App.go('zukan') }),
     App.btn('🏠', { cls: 'gray', onClick: () => App.go('title') }),

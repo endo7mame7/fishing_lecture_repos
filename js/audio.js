@@ -139,6 +139,7 @@ const Bgm = {
     travel: { bpm: 132, wave: 'triangle', vol: 0.07, mel: [72, 74, 76, 79, 76, 74, 72, null, 74, 76, 79, 81, 79, 76, 74, null], bass: [48, 55, 48, 55, 50, 57, 50, 57, 53, 60, 53, 60, 55, 62, 55, 62] },
     sea:    { bpm: 84, wave: 'sine', vol: 0.07, mel: [76, null, null, 79, null, null, 81, null, 79, null, null, 76, null, null, 74, null], bass: [48, null, null, null, 53, null, null, null, 55, null, null, null, 52, null, null, null] },
     night:  { bpm: 72, wave: 'sine', vol: 0.06, mel: [69, null, null, 72, null, null, 76, null, 74, null, null, 72, null, null, 69, null], bass: [45, null, null, null, 41, null, null, null, 43, null, null, null, 40, null, null, null] },
+    home:   { bpm: 100, wave: 'triangle', vol: 0.06, mel: [76, 79, 81, 79, 76, null, 72, null, 74, 76, 79, 76, 74, null, 72, null], bass: [48, null, 55, null, 53, null, 48, null, 50, null, 55, null, 43, null, 48, null] },
     fight:  { bpm: 150, wave: 'square', vol: 0.03, mel: [69, 72, 69, 72, 74, 72, 69, 67, 69, 72, 76, 74, 72, 69, 67, 69], bass: [45, 45, 45, 45, 43, 43, 43, 43, 41, 41, 41, 41, 43, 43, 43, 43] },
   },
 
