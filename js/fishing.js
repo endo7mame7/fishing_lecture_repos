@@ -965,7 +965,7 @@ Scenes.fishing = {
       const bonus = s.q * 0.15 + (s.nice ? 0.12 : 0);
       const raw = lo + (hi - lo) * Math.pow(Math.random(), 1.4);
       const size = Math.min(hi, Math.round(raw * (1 + bonus)));
-      const multi = MODE === 'sabiki' ? 1 + (Math.random() < 0.4 ? 1 : 0) + (Math.random() < 0.15 ? 1 : 0) : 1;
+      const multi = MODE === 'sabiki' && !fish.danger ? 1 + (Math.random() < 0.4 ? 1 : 0) + (Math.random() < 0.15 ? 1 : 0) : 1;
       return { fish, size, multi };
     };
 
@@ -1445,9 +1445,61 @@ Scenes.caught = {
       );
     };
 
+    if (fish.danger) { dangerHandling(fish, wrap, fishEl, factEl, finish); return; }
     App.setControls(App.btn('つぎへ ▶', { cls: 'big pulse', onClick: handling }));
   },
 };
+
+// さわっちゃ ダメな さかな: さわらずに おとなを よぶのが せいかい
+function dangerHandling(fish, wrap, fishEl, factEl, finish) {
+  const d = fish.danger;
+  const teeth = d.kind === 'teeth';
+  let miss = 0;
+  wrap.classList.add('handling', 'danger');
+  wrap.querySelector('.caught-name').insertAdjacentElement('beforebegin', h('<div class="danger-tag">⚠️ さわっちゃ ダメな さかな!</div>'));
+  factEl.textContent = d.say;
+  App.say(`${fish.name}が つれたよ! でも まって!\n${fish.name}は さわっちゃ ダメな さかなだよ。${d.say}\nはりを はずすには どうする?`, 'think');
+
+  const wrong = (b, text) => {
+    miss++;
+    b.disabled = true;
+    b.classList.add('wrong');
+    Sfx.oops();
+    fishEl.classList.remove('shake'); void fishEl.offsetWidth; fishEl.classList.add('shake');
+    App.say(text + '\nもういちど かんがえてみよう。', 'think');
+  };
+  const right = () => {
+    const bonus = miss === 0 ? 10 : 0;
+    if (bonus) Shop.add(bonus);
+    Sfx.good();
+    App.say(`せいかい! さわらずに おとなを よぼう。\nおとなは フィッシュグリップで さかなを はさんで、プライヤーで はりを はずすよ。${bonus ? `\nごほうびに ${bonus}コイン!` : ''}`, 'wow');
+    App.setControls();
+    App.after(3800, () => {
+      App.say(teeth
+        ? 'フグは どくが あるから もってかえらないよ。\nていぼうに すてないで、うみに かえして もらおうね。'
+        : 'しんでも とげの どくは のこるよ。\nていぼうに すてると だれかが ふんで けがを するから、うみに かえして もらおうね。');
+      App.setControls(App.btn('👋 おとなに うみへ かえして もらう', {
+        cls: 'big blue pulse',
+        onClick: () => {
+          fishEl.classList.add('release');
+          Sfx.splash();
+          finish(`ばいばい! ${fish.name}も うみの なかまだよ。\nさわっちゃ ダメな さかなを おぼえて、つぎも きを つけようね。`);
+        },
+      }));
+    });
+  };
+
+  const hand = App.btn(teeth ? '✋ てで つかんで はりを はずす' : '✋ てで つかむ', {
+    onClick: b => wrong(b, teeth
+      ? 'がぶっ! はが するどいから、ゆびを かまれちゃうよ。てで さわらないでね。'
+      : 'いたっ! どくの とげが ささっちゃった! とても いたくて はれちゃうよ。てで さわらないでね。'),
+  });
+  const foot = App.btn('🦶 あしで ふんで おさえる', {
+    onClick: b => wrong(b, 'あぶない! くつの うえからでも とげや はが ささることが あるよ。さかなも かわいそうだね。'),
+  });
+  const adult = App.btn('🙋 さわらずに おとなを よぶ', { onClick: right });
+  App.setControls(...shuffle([hand, foot, adult]));
+}
 
 function caughtControls() {
   App.setControls(

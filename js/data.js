@@ -19,21 +19,21 @@ const METHODS = [
     id: 'choinage', name: 'ちょいなげ', art: 'tenbin',
     desc: 'おもりの ついた しかけを かるく なげて、すなの そこに いる さかなを ねらうよ。',
     cast: 'throw', indicator: 'rodtip',
-    fish: ['kisu', 'haze', 'megochi', 'karei', 'ishimochi', 'kawahagi', 'hirame', 'tai'],
+    fish: ['kisu', 'haze', 'megochi', 'karei', 'ishimochi', 'kawahagi', 'hirame', 'tai', 'gonzui', 'kusafugu'],
     gear: { rod: 'choinage_rod', rig: 'tenbin', bait: 'aoisome' },
   },
   {
     id: 'sabiki', name: 'サビキづり', art: 'sabiki',
     desc: 'ちいさな はりが たくさん ついた しかけを あしもとに おとして、むれで およぐ さかなを いっぺんに つるよ。',
     cast: 'drop', indicator: 'rodtip',
-    fish: ['aji', 'iwashi', 'sappa', 'saba', 'sodagatsuo'],
+    fish: ['aji', 'iwashi', 'sappa', 'saba', 'sodagatsuo', 'gonzui', 'aigo', 'kusafugu'],
     gear: { rod: 'iso_rod', rig: 'sabiki', bait: 'amiebi' },
   },
   {
     id: 'uki', name: 'ウキづり', art: 'uki_shikake',
     desc: 'ウキを うかべて まつよ。ウキが ぐーっと しずんだら さかなの あいず!',
     cast: 'throw', indicator: 'bobber',
-    fish: ['umitanago', 'mebaru', 'aji', 'mejina', 'kurodai', 'tai', 'ishidai'],
+    fish: ['umitanago', 'mebaru', 'aji', 'mejina', 'kurodai', 'tai', 'ishidai', 'aigo', 'haokoze', 'kusafugu'],
     gear: { rod: 'iso_rod', rig: 'uki_shikake', bait: 'okiami' },
   },
   {
@@ -47,7 +47,7 @@ const METHODS = [
     id: 'saguri', name: 'さぐりづり', art: 'burakuri',
     desc: 'あしもとの いわや ブロックの すきまに しかけを そっと おとして、かくれている さかなを ねらうよ。',
     cast: 'drop', indicator: 'rodtip',
-    fish: ['kasago', 'murasoi', 'mebaru', 'ainame', 'ishidai'],
+    fish: ['kasago', 'murasoi', 'mebaru', 'ainame', 'ishidai', 'haokoze', 'gonzui'],
     gear: { rod: 'ana_rod', rig: 'burakuri', bait: 'aoisome' },
   },
 ];
@@ -113,6 +113,9 @@ const TIPS = {
     { q: 'かみなりが なったら どうする?',
       a: { icon: '🏠', label: 'すぐ かえる', say: 'つりざおに かみなりが おちると たいへん! すぐに やめて かえろうね。' },
       b: { icon: '🎣', label: 'つりを つづける', say: 'ながい つりざおには かみなりが おちやすいよ。すぐに やめて かえろうね。' } },
+    { q: 'とげに どくが ある さかなが つれたら?',
+      a: { icon: '🙋', label: 'さわらずに おとなを よぶ', say: 'ゴンズイや ハオコゼの とげには どくが あるよ。さわらずに おとなを よぼうね。' },
+      b: { icon: '✋', label: 'てで つかむ', say: 'いたたた! どくの とげが ささると とても いたいよ。さわらずに おとなを よぼうね。' } },
   ],
   need: [
     { icon: '🦺', name: 'ライフジャケット', say: 'みずに おちても からだが うくよ。つりでは かならず きようね。' },
@@ -157,6 +160,8 @@ function pickTip() {
    rarity: レアど ★1〜★5（おおきいほど でにくい）
    times:  この じかんだけ でる（なければ いつでも） / boost: この じかんや てんきだと でやすい
    spiky:  とげや はが あって さわるとき ちゅうい
+   danger: さわっちゃ ダメな さかな（どくの とげ・どく・するどい は）。つれると「どうする?」を えらぶ
+           kind: 'spine' どくの とげ / 'teeth' するどい はと どく
    じかん: morning あさ / day ひる / evening ゆうがた / night よる
    てんき: sunny はれ / cloudy くもり / rain あめ / wind かぜ
 */
@@ -227,6 +232,19 @@ const FISH = [
     fact: 'カサゴの なかまで、くろっぽい からだ。いわの あなの なかに じっと かくれているよ。' },
   { id: 'ainame', name: 'アイナメ', body: '#8a5a3a', belly: '#e6c9a8', fin: '#6e4429', pattern: 'blotch', patColor: '#5a3520', len: 1.1, h: 0.8, rarity: 3, size: [20, 40],
     fact: 'いわの あいだに すんでいるよ。からだの いろを まわりに あわせて かえられるんだ。' },
+  // さわっちゃ ダメな さかな（いろいろな つりかたで まざって つれる）
+  { id: 'gonzui', name: 'ゴンズイ', body: '#3b2f2a', belly: '#cdb9a8', fin: '#2e2420', pattern: 'line', patColor: '#f2d24a', len: 1.15, h: 0.6, rarity: 1, size: [10, 20], spines: true, spiky: true, boost: ['night'],
+    danger: { kind: 'spine', say: 'せびれと むなびれの とげに どくが あるよ。ささると とても いたくて、はれちゃうんだ。しんでも どくは のこるよ。' },
+    fact: 'くろい からだに きいろい せん。みんなで ぎゅっと かたまった「ゴンズイだま」で およぐよ。' },
+  { id: 'haokoze', name: 'ハオコゼ', body: '#c2603a', belly: '#f0c9a5', fin: '#a84a2c', pattern: 'blotch', patColor: '#7a2e1a', len: 0.75, h: 0.85, rarity: 1, size: [5, 10], spines: true, spiky: true,
+    danger: { kind: 'spine', say: 'せなかの とげとげに どくが あるよ。ちいさくても、さされると すごく いたいんだ。' },
+    fact: 'もみじのような いろの ちいさな さかな。もばや いわの あいだに かくれているよ。' },
+  { id: 'aigo', name: 'アイゴ', body: '#8a8460', belly: '#ddd8c0', fin: '#6f6a4c', pattern: 'spots', patColor: '#eee7c8', len: 1.0, h: 0.95, rarity: 2, size: [15, 35], spines: true, spiky: true, boost: ['cloudy'],
+    danger: { kind: 'spine', say: 'ひれの とげに どくが あるよ。ちからが つよくて あばれるから、とくに きをつけて。' },
+    fact: 'かいそうが だいすきな さかな。ひきが つよくて、つりびとを びっくり させるよ。' },
+  { id: 'kusafugu', name: 'クサフグ', body: '#6f8256', belly: '#fbf8ee', fin: '#8fa070', pattern: 'spots', patColor: '#f1eedc', len: 0.8, h: 0.95, rarity: 1, size: [8, 15], eyeBig: true, spiky: true,
+    danger: { kind: 'teeth', say: 'からだに つよい どくが あるから、ぜったいに たべちゃ ダメ。はも するどくて、ゆびを かまれると けがを するよ。' },
+    fact: 'おこると おなかを ぷくーっと ふくらませるよ。エサを とるのが とっても じょうず。' },
 ];
 FISH.forEach(f => { f.rare = f.rarity >= 3; });
 const FISH_BY_ID = Object.fromEntries(FISH.map(f => [f.id, f]));
@@ -283,7 +301,8 @@ function pickFish() {
   const lucky = Shop.has('lucky');
   const w = f => RARITY[f.rarity].weight
     * (f.boost && (f.boost.includes(time) || f.boost.includes(weather)) ? 3 : 1)
-    * (lucky && f.rarity >= 3 ? 2 : 1);
+    * (lucky && f.rarity >= 3 ? 2 : 1)
+    * (f.danger ? 0.6 : 1); // さわっちゃ ダメな さかなは すこし でにくく
   const total = pool.reduce((sum, f) => sum + w(f), 0);
   let r = Math.random() * total;
   for (const f of pool) {

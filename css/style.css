@@ -651,3 +651,15 @@ button { font-family: inherit; font-weight: 800; color: inherit; cursor: pointer
 @keyframes bigwave { from { transform: translateY(-8px) scaleY(1.6); } to { transform: translateY(8px) scaleY(.8); } }
 .stage-sea.windy .cloud { animation-duration: 6s !important; }
 .kemi-glow { filter: drop-shadow(0 0 6px #7dff8a); animation: pulse 1.2s infinite; }
+
+/* ── さわっちゃ ダメな さかな ── */
+.danger-tag { margin: 4px 0; padding: 6px 18px; border-radius: 999px; background: var(--red); color: #fff; font-size: clamp(18px, 2.8vw, 26px); animation: pulse .8s infinite; }
+.caught.danger .caught-fact { border: 3px solid var(--red); }
+.btn.wrong { text-decoration: line-through; }
+.zdanger { position: absolute; top: 4px; right: 6px; font-size: 20px; }
+@media (max-height: 500px) {
+  .caught.danger .caught-fact { display: none; }
+  .caught.danger .caught-fish { width: clamp(110px, 20vw, 170px); }
+  .danger-tag { font-size: 16px; padding: 2px 14px; }
+  .caught.danger .caught-name { font-size: 24px; }
+}

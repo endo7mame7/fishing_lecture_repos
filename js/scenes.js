@@ -380,15 +380,16 @@ Scenes.zukan = {
       const card = h(`
         <button class="zcard ${n ? '' : 'unknown'}">
           <span class="zrare r${f.rarity}">${stars(f.rarity)}</span>
+          ${f.danger ? '<span class="zdanger" title="さわっちゃ ダメ">⚠️</span>' : ''}
           ${Art.fish(f, { silhouette: !n })}
           <span class="zname">${n ? f.name : '？？？'}</span>
           <span class="zcount">${n ? `${n}ひき${best ? ` ・ さいだい ${best}センチ` : ''}` : where}</span>
         </button>`);
       card.addEventListener('click', () => {
-        if (n) { Sfx.pop(); App.say(`${f.name}。レアどは ${'★'.repeat(f.rarity)}。${best ? `いちばん おおきいのは ${best}センチ。` : ''}\n${f.fact}`); }
+        if (n) { Sfx.pop(); App.say(`${f.name}。レアどは ${'★'.repeat(f.rarity)}。${best ? `いちばん おおきいのは ${best}センチ。` : ''}\n${f.fact}${f.danger ? `\n⚠️ さわっちゃ ダメ! ${f.danger.say}` : ''}`, f.danger ? 'think' : 'happy'); }
         else {
           Sfx.click();
-          App.say(`まだ つれていない さかなだよ。レアどは ${'★'.repeat(f.rarity)}（${RARITY[f.rarity].label}）。\n${when}${where}で つれるかも!`, 'think');
+          App.say(`まだ つれていない さかなだよ。レアどは ${'★'.repeat(f.rarity)}（${RARITY[f.rarity].label}）。\n${when}${where}で つれるかも!${f.danger ? '\n⚠️ さわっちゃ ダメな さかなだよ。つれたら おとなを よぼうね。' : ''}`, 'think');
         }
       });
       grid.appendChild(card);
