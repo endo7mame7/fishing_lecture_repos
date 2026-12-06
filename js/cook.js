@@ -45,22 +45,38 @@ function pickDish(idx) {
   const e = Cooler.list()[idx];
   const f = FISH_BY_ID[e.id];
   const dishes = COOK[f.id] || ['shioyaki'];
-  const wrap = h(`<div class="methods"><div class="shop-head">🍳 ${f.name}を どう たべる?</div><div class="cook-grid dish-grid"></div></div>`);
+  const wrap = h(`<div class="methods"><div class="shop-head store-head"><span>🍳 ${f.name}を どう たべる?</span><span class="coin-chip big">🪙 ${Shop.coins()}</span></div><div class="cook-grid dish-grid"></div></div>`);
   const grid = wrap.querySelector('.cook-grid');
+  const back = App.btn('◀', { cls: 'gray', onClick: pickCookFish });
   dishes.forEach(id => {
     const d = DISHES[id];
     const n = (Save.data.cooked || {})[id] || 0;
-    const card = h(`<button class="mcard"><span class="w-ico">${d.icon}</span><span class="m-name">${d.name}</span><span class="m-fish">${n ? `${n}かい つくったよ` : 'はじめて!'}</span></button>`);
+    const card = h(`<button class="mcard"><span class="w-ico">${d.icon}</span><span class="m-name">${d.name}</span><span class="m-fish">🪙 ${d.cost}${n ? ` ・ ${n}かい つくったよ` : ''}</span></button>`);
     card.addEventListener('click', () => {
       Sfx.pop();
-      const fish = Cooler.take(idx);
-      startCooking(f, fish.size, id);
+      grid.querySelectorAll('.mcard').forEach(c => c.classList.toggle('selected', c === card));
+      if (Shop.coins() < d.cost) {
+        App.say(`${d.name}には ${d.need}が いるよ。${d.cost}コイン かかるけど、いまは ${Shop.coins()}コイン。\nコインが たりないね。さかなを つって ためよう!`, 'think');
+        App.setControls(back);
+        return;
+      }
+      App.say(`${d.name}には ${d.need}が いるよ。\n${d.cost}コインで ざいりょうを かって つくる?`);
+      App.setControls(back, App.btn(`🪙 ${d.cost}で ざいりょうを かう`, {
+        cls: 'big green pulse',
+        onClick: () => {
+          if (Shop.coins() < d.cost) return;
+          Shop.add(-d.cost);
+          Sfx.coin();
+          const fish = Cooler.take(idx);
+          startCooking(f, fish.size, id);
+        },
+      }));
     });
     grid.appendChild(card);
   });
   App.stage.replaceChildren(wrap);
-  App.say(`${f.name}は ${dishes.map(id => DISHES[id].name).join('や ')}が おいしいよ。\nどれに する?`);
-  App.setControls(App.btn('◀', { cls: 'gray', onClick: pickCookFish }));
+  App.say(`${f.name}は ${dishes.map(id => DISHES[id].name).join('や ')}が おいしいよ。\nりょうりには ざいりょうの コインが かかるよ。どれに する?`);
+  App.setControls(back);
 }
 
 function startCooking(f, size, dishId) {
@@ -347,12 +363,9 @@ function startCooking(f, size, dishId) {
     const first = !Save.data.cooked[dishId];
     Save.data.cooked[dishId] = (Save.data.cooked[dishId] || 0) + 1;
     Save.write();
-    const coin = first ? 20 : 5;
-    Shop.add(coin);
-    Sfx.coin();
-    text(`🪙 +${coin}`, 400, 160, 'big');
+    Sfx.good();
     nextStep();
-    App.say(`ごちそうさまでした! ${first ? `はじめての ${d.name}、ごほうびに ${coin}コイン!` : `${coin}コイン もらったよ。`}\nたべおわったら また てを あらおうね。じぶんで つった さかなは とくべつ おいしいね!`, 'wow');
+    App.say(`ごちそうさまでした!${first ? ` はじめての ${d.name}、じょうずに できたね!` : ''}\nたべおわったら また てを あらおうね。じぶんで つった さかなは とくべつ おいしいね!`, 'wow');
     App.setControls(
       ...(Cooler.count() ? [App.btn(`🍳 もう 1ぴき りょうり（のこり ${Cooler.count()}）`, { cls: 'big pulse', onClick: () => App.go('cook') })] : []),
       App.btn('🎣 つりに いく', { cls: Cooler.count() ? 'green' : 'big pulse green', onClick: () => (Loadout.ready() ? App.go('when') : App.go('shop')) }),

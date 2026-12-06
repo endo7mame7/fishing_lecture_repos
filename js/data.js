@@ -253,14 +253,15 @@ const fishCoins = (f, size) => Math.round(RARITY[f.rarity].coin * Math.max(0.7, 
 
 /* ───────── おうちで りょうり ─────────
    how: yaku やく（とちゅうで ひっくりかえす） / niru にる / ageru あげる / kiru さしみ（ひを つかわない）
-   tip: つくる ときに クマせんせいが おしえる こと */
+   tip: つくる ときに クマせんせいが おしえる こと
+   cost: ざいりょう（しお・あぶら など）の コイン / need: かう ざいりょう */
 const DISHES = {
-  shioyaki: { name: 'しおやき', icon: '🔥', how: 'yaku', tip: 'しおを ふって やくよ。なかまで しっかり やこうね。' },
-  nitsuke: { name: 'にざかな', icon: '🍲', how: 'niru', tip: 'しょうゆと さとうで あまからく にるよ。' },
-  tempura: { name: 'てんぷら', icon: '🍤', how: 'ageru', tip: 'ころもを つけて あげるよ。あぶらは はねるから おとなが いれるよ。' },
-  karaage: { name: 'からあげ', icon: '🍗', how: 'ageru', tip: 'こなを まぶして カラッと あげるよ。あぶらは はねるから おとなが いれるよ。' },
-  fry: { name: 'フライ', icon: '🍽️', how: 'ageru', tip: 'パンこを つけて サクサクに あげるよ。あぶらは はねるから おとなが いれるよ。' },
-  sashimi: { name: 'おさしみ', icon: '🍣', how: 'kiru', tip: 'つれたての しんせんな さかなを、おとなが うすく きるよ。' },
+  shioyaki: { name: 'しおやき', icon: '🔥', how: 'yaku', cost: 10, need: 'しお', tip: 'しおを ふって やくよ。なかまで しっかり やこうね。' },
+  nitsuke: { name: 'にざかな', icon: '🍲', how: 'niru', cost: 20, need: 'しょうゆと さとう', tip: 'しょうゆと さとうで あまからく にるよ。' },
+  tempura: { name: 'てんぷら', icon: '🍤', how: 'ageru', cost: 30, need: 'あぶらと こむぎこ', tip: 'ころもを つけて あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  karaage: { name: 'からあげ', icon: '🍗', how: 'ageru', cost: 30, need: 'あぶらと かたくりこ', tip: 'こなを まぶして カラッと あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  fry: { name: 'フライ', icon: '🍽️', how: 'ageru', cost: 30, need: 'あぶらと パンこ', tip: 'パンこを つけて サクサクに あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  sashimi: { name: 'おさしみ', icon: '🍣', how: 'kiru', cost: 15, need: 'しょうゆ', tip: 'つれたての しんせんな さかなを、おとなが うすく きるよ。' },
 };
 // さかなごとに つくれる りょうり
 const COOK = {
