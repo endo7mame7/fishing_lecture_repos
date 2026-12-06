@@ -19,21 +19,21 @@ const METHODS = [
     id: 'choinage', name: 'ちょいなげ', art: 'tenbin',
     desc: 'おもりの ついた しかけを かるく なげて、すなの そこに いる さかなを ねらうよ。',
     cast: 'throw', indicator: 'rodtip',
-    fish: ['kisu', 'haze', 'megochi', 'karei', 'ishimochi', 'kawahagi', 'hirame', 'tai'],
+    fish: ['kisu', 'haze', 'megochi', 'karei', 'ishimochi', 'kawahagi', 'hirame', 'tai', 'gonzui', 'kusafugu'],
     gear: { rod: 'choinage_rod', rig: 'tenbin', bait: 'aoisome' },
   },
   {
     id: 'sabiki', name: 'サビキづり', art: 'sabiki',
     desc: 'ちいさな はりが たくさん ついた しかけを あしもとに おとして、むれで およぐ さかなを いっぺんに つるよ。',
     cast: 'drop', indicator: 'rodtip',
-    fish: ['aji', 'iwashi', 'sappa', 'saba', 'sodagatsuo'],
+    fish: ['aji', 'iwashi', 'sappa', 'saba', 'sodagatsuo', 'gonzui', 'aigo', 'kusafugu'],
     gear: { rod: 'iso_rod', rig: 'sabiki', bait: 'amiebi' },
   },
   {
     id: 'uki', name: 'ウキづり', art: 'uki_shikake',
     desc: 'ウキを うかべて まつよ。ウキが ぐーっと しずんだら さかなの あいず!',
     cast: 'throw', indicator: 'bobber',
-    fish: ['umitanago', 'mebaru', 'aji', 'mejina', 'kurodai', 'tai', 'ishidai'],
+    fish: ['umitanago', 'mebaru', 'aji', 'mejina', 'kurodai', 'tai', 'ishidai', 'aigo', 'haokoze', 'kusafugu'],
     gear: { rod: 'iso_rod', rig: 'uki_shikake', bait: 'okiami' },
   },
   {
@@ -47,7 +47,7 @@ const METHODS = [
     id: 'saguri', name: 'さぐりづり', art: 'burakuri',
     desc: 'あしもとの いわや ブロックの すきまに しかけを そっと おとして、かくれている さかなを ねらうよ。',
     cast: 'drop', indicator: 'rodtip',
-    fish: ['kasago', 'murasoi', 'mebaru', 'ainame', 'ishidai'],
+    fish: ['kasago', 'murasoi', 'mebaru', 'ainame', 'ishidai', 'haokoze', 'gonzui'],
     gear: { rod: 'ana_rod', rig: 'burakuri', bait: 'aoisome' },
   },
 ];
@@ -113,6 +113,9 @@ const TIPS = {
     { q: 'かみなりが なったら どうする?',
       a: { icon: '🏠', label: 'すぐ かえる', say: 'つりざおに かみなりが おちると たいへん! すぐに やめて かえろうね。' },
       b: { icon: '🎣', label: 'つりを つづける', say: 'ながい つりざおには かみなりが おちやすいよ。すぐに やめて かえろうね。' } },
+    { q: 'とげに どくが ある さかなが つれたら?',
+      a: { icon: '🙋', label: 'さわらずに おとなを よぶ', say: 'ゴンズイや ハオコゼの とげには どくが あるよ。さわらずに おとなを よぼうね。' },
+      b: { icon: '✋', label: 'てで つかむ', say: 'いたたた! どくの とげが ささると とても いたいよ。さわらずに おとなを よぼうね。' } },
   ],
   need: [
     { icon: '🦺', name: 'ライフジャケット', say: 'みずに おちても からだが うくよ。つりでは かならず きようね。' },
@@ -139,7 +142,7 @@ const TIPS = {
     { icon: '📏', name: 'ちいさい さかなは にがそう', say: 'ちいさい さかなは うみに かえすと、おおきく なって また あえるよ。' },
   ],
 };
-const TIP_TAGS = { quiz: 'あんぜん クイズ', need: 'ひつような もの', handy: 'あると べんりな もの', trivia: 'つり まめちしき' };
+const TIP_TAGS = { quiz: 'あんぜん クイズ', handy: 'あると べんりな もの', trivia: 'つり まめちしき' };
 
 let lastTip = null;
 function pickTip() {
@@ -157,6 +160,8 @@ function pickTip() {
    rarity: レアど ★1〜★5（おおきいほど でにくい）
    times:  この じかんだけ でる（なければ いつでも） / boost: この じかんや てんきだと でやすい
    spiky:  とげや はが あって さわるとき ちゅうい
+   danger: さわっちゃ ダメな さかな（どくの とげ・どく・するどい は）。つれると「どうする?」を えらぶ
+           kind: 'spine' どくの とげ / 'teeth' するどい はと どく
    じかん: morning あさ / day ひる / evening ゆうがた / night よる
    てんき: sunny はれ / cloudy くもり / rain あめ / wind かぜ
 */
@@ -227,11 +232,77 @@ const FISH = [
     fact: 'カサゴの なかまで、くろっぽい からだ。いわの あなの なかに じっと かくれているよ。' },
   { id: 'ainame', name: 'アイナメ', body: '#8a5a3a', belly: '#e6c9a8', fin: '#6e4429', pattern: 'blotch', patColor: '#5a3520', len: 1.1, h: 0.8, rarity: 3, size: [20, 40],
     fact: 'いわの あいだに すんでいるよ。からだの いろを まわりに あわせて かえられるんだ。' },
+  // さわっちゃ ダメな さかな（いろいろな つりかたで まざって つれる）
+  { id: 'gonzui', name: 'ゴンズイ', body: '#3b2f2a', belly: '#cdb9a8', fin: '#2e2420', pattern: 'line', patColor: '#f2d24a', len: 1.15, h: 0.6, rarity: 1, size: [10, 20], spines: true, spiky: true, boost: ['night'],
+    danger: { kind: 'spine', say: 'せびれと むなびれの とげに どくが あるよ。ささると とても いたくて、はれちゃうんだ。しんでも どくは のこるよ。' },
+    fact: 'くろい からだに きいろい せん。みんなで ぎゅっと かたまった「ゴンズイだま」で およぐよ。' },
+  { id: 'haokoze', name: 'ハオコゼ', body: '#c2603a', belly: '#f0c9a5', fin: '#a84a2c', pattern: 'blotch', patColor: '#7a2e1a', len: 0.75, h: 0.85, rarity: 1, size: [5, 10], spines: true, spiky: true,
+    danger: { kind: 'spine', say: 'せなかの とげとげに どくが あるよ。ちいさくても、さされると すごく いたいんだ。' },
+    fact: 'もみじのような いろの ちいさな さかな。もばや いわの あいだに かくれているよ。' },
+  { id: 'aigo', name: 'アイゴ', body: '#8a8460', belly: '#ddd8c0', fin: '#6f6a4c', pattern: 'spots', patColor: '#eee7c8', len: 1.0, h: 0.95, rarity: 2, size: [15, 35], spines: true, spiky: true, boost: ['cloudy'],
+    danger: { kind: 'spine', say: 'ひれの とげに どくが あるよ。ちからが つよくて あばれるから、とくに きをつけて。' },
+    fact: 'かいそうが だいすきな さかな。ひきが つよくて、つりびとを びっくり させるよ。' },
+  { id: 'kusafugu', name: 'クサフグ', body: '#6f8256', belly: '#fbf8ee', fin: '#8fa070', pattern: 'spots', patColor: '#f1eedc', len: 0.8, h: 0.95, rarity: 1, size: [8, 15], eyeBig: true, spiky: true,
+    danger: { kind: 'teeth', say: 'からだに つよい どくが あるから、ぜったいに たべちゃ ダメ。はも するどくて、ゆびを かまれると けがを するよ。' },
+    fact: 'おこると おなかを ぷくーっと ふくらませるよ。エサを とるのが とっても じょうず。' },
 ];
 FISH.forEach(f => { f.rare = f.rarity >= 3; });
 const FISH_BY_ID = Object.fromEntries(FISH.map(f => [f.id, f]));
 // さかなの ねだん（コイン）: レアどと おおきさで きまる
 const fishCoins = (f, size) => Math.round(RARITY[f.rarity].coin * Math.max(0.7, Math.min(1.6, size / ((f.size[0] + f.size[1]) / 2))));
+
+/* ───────── おうちで りょうり ─────────
+   DISHES は りょうりの しゅるい（つくりかた）。
+   how:   yaku やく（とちゅうで ひっくりかえす） / niru にる / ageru あげる / kiru ほうちょうで きる（ひを つかわない）
+   plate: できあがりの みため（whole まるごと / stew にもの / fried あげもの / sashimi さしみ / mound たたき / bowl おわん / rice ごはん）
+   cost:  つくるのに かかる コイン / tip: つくる ときに クマせんせいが おしえる こと */
+const DISHES = {
+  shioyaki: { name: 'しおやき', icon: '🔥', how: 'yaku', plate: 'whole', cost: 10, tip: 'しおを ふって やくよ。なかまで しっかり やこうね。' },
+  teriyaki: { name: 'てりやき', icon: '🍳', how: 'yaku', plate: 'whole', glaze: true, cost: 20, tip: 'フライパンで やいて、あまからい たれを からめるよ。' },
+  nitsuke: { name: 'につけ', icon: '🍲', how: 'niru', plate: 'stew', cost: 20, tip: 'しょうゆと さとうで あまからく にるよ。' },
+  misoni: { name: 'みそに', icon: '🍲', how: 'niru', plate: 'stew', miso: true, cost: 20, tip: 'みそで にると、さかなの くさみが きえて おいしいよ。' },
+  soup: { name: 'おしる', icon: '🥣', how: 'niru', plate: 'bowl', cost: 15, tip: 'ほねから おいしい だしが でるよ。' },
+  meshi: { name: 'たきこみごはん', icon: '🍚', how: 'niru', plate: 'rice', cost: 30, tip: 'おこめの うえに さかなを のせて、いっしょに たくよ。' },
+  tempura: { name: 'てんぷら', icon: '🍤', how: 'ageru', plate: 'fried', cost: 30, tip: 'ころもを つけて あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  karaage: { name: 'からあげ', icon: '🍗', how: 'ageru', plate: 'fried', cost: 30, tip: 'こなを まぶして カラッと あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  fry: { name: 'フライ', icon: '🍽️', how: 'ageru', plate: 'fried', crumb: true, cost: 30, tip: 'パンこを つけて サクサクに あげるよ。あぶらは はねるから おとなが いれるよ。' },
+  nanban: { name: 'なんばんづけ', icon: '🥕', how: 'ageru', plate: 'fried', veg: true, cost: 30, tip: 'あげた さかなを、やさいと すっぱい たれに つけるよ。ほねまで やわらかく なるよ。' },
+  sashimi: { name: 'おさしみ', icon: '🍣', how: 'kiru', plate: 'sashimi', cost: 15, tip: 'つれたての しんせんな さかなを、おとなが うすく きるよ。' },
+  namero: { name: 'なめろう', icon: '🥢', how: 'kiru', plate: 'mound', cost: 15, tip: 'さかなを みそと ねぎと いっしょに、ほうちょうで トントン たたくよ。りょうしさんの りょうりだよ。' },
+};
+// さかなごとに つくれる りょうり: [しゅるい, とくべつな なまえ（なければ「○○の しおやき」）]
+const COOK = {
+  haze: [['tempura', 'ハゼの てんぷら'], ['karaage']],
+  kisu: [['tempura', 'キスの てんぷら'], ['shioyaki']],
+  megochi: [['tempura', 'メゴチの てんぷら'], ['karaage']],
+  karei: [['nitsuke', 'カレイの につけ'], ['karaage']],
+  ishimochi: [['shioyaki'], ['soup', 'イシモチの みそしる']],
+  kawahagi: [['sashimi', 'カワハギの きもじょうゆ さしみ'], ['nitsuke']],
+  hirame: [['sashimi', 'ヒラメの えんがわ さしみ'], ['fry']],
+  aji: [['fry', 'アジフライ'], ['namero', 'アジの なめろう'], ['shioyaki']],
+  iwashi: [['fry', 'イワシフライ'], ['soup', 'イワシの つみれじる'], ['nitsuke', 'イワシの うめに']],
+  sappa: [['nanban', 'サッパの なんばんづけ'], ['karaage']],
+  saba: [['misoni', 'サバの みそに'], ['shioyaki']],
+  sodagatsuo: [['teriyaki'], ['shioyaki']],
+  umitanago: [['shioyaki'], ['nitsuke']],
+  mebaru: [['nitsuke', 'メバルの につけ'], ['karaage']],
+  mejina: [['shioyaki'], ['sashimi']],
+  kurodai: [['shioyaki'], ['sashimi']],
+  tai: [['meshi', 'たいめし'], ['sashimi', 'タイの おさしみ'], ['soup', 'タイの うしおじる']],
+  ishidai: [['sashimi', 'イシダイの おさしみ'], ['shioyaki']],
+  kamasu: [['shioyaki', 'カマスの しおやき'], ['fry']],
+  tachiuo: [['shioyaki', 'タチウオの しおやき'], ['fry']],
+  suzuki: [['shioyaki'], ['fry']],
+  inada: [['sashimi'], ['teriyaki']],
+  buri: [['teriyaki', 'ブリの てりやき'], ['nitsuke', 'ぶりだいこん'], ['sashimi']],
+  kasago: [['karaage', 'カサゴの からあげ'], ['soup', 'カサゴの みそしる']],
+  murasoi: [['karaage'], ['nitsuke']],
+  ainame: [['shioyaki'], ['nitsuke']],
+};
+// みの いろ（さしみ・なめろう）
+const FLESH = { buri: '#e2756c', inada: '#e8857a', sodagatsuo: '#c94f4f', saba: '#e9958a', aji: '#eda79a', iwashi: '#e39a8f', sappa: '#efb3a6', mejina: '#f4d6cc', ishidai: '#f6ded4', kurodai: '#f6dcd2', tai: '#f9dfd6' };
+const fleshOf = f => FLESH[f.id] || '#fbe9e0';
+const dishName = (f, [type, special]) => special || `${f.name}の ${DISHES[type].name}`;
 
 // ときどき つれる ごみ（うみを きれいに しよう）
 const JUNK = [
@@ -283,7 +354,8 @@ function pickFish() {
   const lucky = Shop.has('lucky');
   const w = f => RARITY[f.rarity].weight
     * (f.boost && (f.boost.includes(time) || f.boost.includes(weather)) ? 3 : 1)
-    * (lucky && f.rarity >= 3 ? 2 : 1);
+    * (lucky && f.rarity >= 3 ? 2 : 1)
+    * (f.danger ? 0.6 : 1); // さわっちゃ ダメな さかなは すこし でにくく
   const total = pool.reduce((sum, f) => sum + w(f), 0);
   let r = Math.random() * total;
   for (const f of pool) {
@@ -343,7 +415,7 @@ const Shop = {
 // つった きろく（ブラウザに ほぞん）
 const Save = {
   KEY: 'fishing-lecture-save-v1',
-  data: { caught: {}, best: {}, junk: 0, coins: 0, owned: [], tutorialDone: false, loadout: null, prepDone: {}, bgm: true },
+  data: { caught: {}, best: {}, junk: 0, coins: 0, cooler: [], cooked: {}, owned: [], tutorialDone: false, loadout: null, prepDone: {}, bgm: true },
   load() {
     try {
       const raw = localStorage.getItem(this.KEY);

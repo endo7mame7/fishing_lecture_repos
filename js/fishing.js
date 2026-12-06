@@ -877,7 +877,7 @@ Scenes.fishing = {
         const c = good ? ev.good : ev.bad;
         if (good) { Sfx.good(); Shop.add(c.coin); fpText(`🪙 +${c.coin}`, 430, 150, 'big'); }
         else { Sfx.oops(); if (kind === 'wave') { fpSplash(14); flash('#bfe6ff'); } if (kind === 'thunder') lightning(); }
-        App.say(c.say + (good ? `\\nごほうびに ${c.coin}コイン!` : ''), good ? 'wow' : 'think');
+        App.say(c.say + (good ? `\nごほうびに ${c.coin}コイン!` : ''), good ? 'wow' : 'think');
         App.setControls();
         if (ev.after === 'home') {
           App.after(3500, () => App.go('title'));
@@ -965,7 +965,7 @@ Scenes.fishing = {
       const bonus = s.q * 0.15 + (s.nice ? 0.12 : 0);
       const raw = lo + (hi - lo) * Math.pow(Math.random(), 1.4);
       const size = Math.min(hi, Math.round(raw * (1 + bonus)));
-      const multi = MODE === 'sabiki' ? 1 + (Math.random() < 0.4 ? 1 : 0) + (Math.random() < 0.15 ? 1 : 0) : 1;
+      const multi = MODE === 'sabiki' && !fish.danger ? 1 + (Math.random() < 0.4 ? 1 : 0) + (Math.random() < 0.15 ? 1 : 0) : 1;
       return { fish, size, multi };
     };
 
@@ -1125,7 +1125,7 @@ Scenes.fishing = {
       if (s.tension > 85 && s.t - s.warnT > 2) {
         s.warnT = s.t;
         Sfx.strain();
-        s.ui.bar.classList.remove('flash'); void s.ui.bar.offsetWidth; s.ui.bar.classList.add('flash');
+        s.ui.bar.classList.remove('strain'); void s.ui.bar.offsetWidth; s.ui.bar.classList.add('strain');
         fpText('きれそう!', 430, 130, 'small');
       }
       s.bend = 0.1 + s.tension / 400 + (running ? 0.08 : 0);
@@ -1439,19 +1439,73 @@ Scenes.caught = {
           onClick: () => {
             fishEl.classList.add('to-bucket');
             Sfx.pop();
-            finish('たべる ぶんだけ もってかえろうね。\nおうちで「いただきます」しようね。');
+            Cooler.add(fish, size, multi);
+            finish(`たべる ぶんだけ もってかえろうね。\n${multi > 1 ? `${multi}ひき ぜんぶ ` : ''}クーラーボックスに いれたよ。「おうちで りょうり」で たべられるよ!`);
           },
         }),
       );
     };
 
+    if (fish.danger) { dangerHandling(fish, wrap, fishEl, factEl, finish); return; }
     App.setControls(App.btn('つぎへ ▶', { cls: 'big pulse', onClick: handling }));
   },
 };
 
+// さわっちゃ ダメな さかな: さわらずに おとなを よぶのが せいかい
+function dangerHandling(fish, wrap, fishEl, factEl, finish) {
+  const d = fish.danger;
+  const teeth = d.kind === 'teeth';
+  let miss = 0;
+  wrap.classList.add('handling', 'danger');
+  wrap.querySelector('.caught-name').insertAdjacentElement('beforebegin', h('<div class="danger-tag">⚠️ さわっちゃ ダメな さかな!</div>'));
+  factEl.textContent = d.say;
+  App.say(`${fish.name}が つれたよ! でも まって!\n${fish.name}は さわっちゃ ダメな さかなだよ。${d.say}\nはりを はずすには どうする?`, 'think');
+
+  const wrong = (b, text) => {
+    miss++;
+    b.disabled = true;
+    b.classList.add('wrong');
+    Sfx.oops();
+    fishEl.classList.remove('shake'); void fishEl.offsetWidth; fishEl.classList.add('shake');
+    App.say(text + '\nもういちど かんがえてみよう。', 'think');
+  };
+  const right = () => {
+    const bonus = miss === 0 ? 10 : 0;
+    if (bonus) Shop.add(bonus);
+    Sfx.good();
+    App.say(`せいかい! さわらずに おとなを よぼう。\nおとなは フィッシュグリップで さかなを はさんで、プライヤーで はりを はずすよ。${bonus ? `\nごほうびに ${bonus}コイン!` : ''}`, 'wow');
+    App.setControls();
+    App.after(3800, () => {
+      App.say(teeth
+        ? 'フグは どくが あるから もってかえらないよ。\nていぼうに すてないで、うみに かえして もらおうね。'
+        : 'しんでも とげの どくは のこるよ。\nていぼうに すてると だれかが ふんで けがを するから、うみに かえして もらおうね。');
+      App.setControls(App.btn('👋 おとなに うみへ かえして もらう', {
+        cls: 'big blue pulse',
+        onClick: () => {
+          fishEl.classList.add('release');
+          Sfx.splash();
+          finish(`ばいばい! ${fish.name}も うみの なかまだよ。\nさわっちゃ ダメな さかなを おぼえて、つぎも きを つけようね。`);
+        },
+      }));
+    });
+  };
+
+  const hand = App.btn(teeth ? '✋ てで つかんで はりを はずす' : '✋ てで つかむ', {
+    onClick: b => wrong(b, teeth
+      ? 'がぶっ! はが するどいから、ゆびを かまれちゃうよ。てで さわらないでね。'
+      : 'いたっ! どくの とげが ささっちゃった! とても いたくて はれちゃうよ。てで さわらないでね。'),
+  });
+  const foot = App.btn('🦶 あしで ふんで おさえる', {
+    onClick: b => wrong(b, 'あぶない! くつの うえからでも とげや はが ささることが あるよ。さかなも かわいそうだね。'),
+  });
+  const adult = App.btn('🙋 さわらずに おとなを よぶ', { onClick: right });
+  App.setControls(...shuffle([hand, foot, adult]));
+}
+
 function caughtControls() {
   App.setControls(
     App.btn('🎣 もういちど つる', { cls: 'big pulse green', onClick: () => App.go('prep', { only: 'bait' }) }),
+    ...(Cooler.count() ? [App.btn(`🍳 おうちで りょうり（${Cooler.count()}）`, { cls: '', onClick: () => App.go('cook') })] : []),
     App.btn('🏪 どうぐを かえる', { cls: '', onClick: () => App.go('shop') }),
     App.btn('📖 ずかん', { cls: 'blue', onClick: () => App.go('zukan') }),
     App.btn('🏠', { cls: 'gray', onClick: () => App.go('title') }),

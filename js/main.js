@@ -67,7 +67,7 @@ const App = {
     document.querySelector('#guide').classList.toggle('clerk', !!scene.clerk);
     this.speaker = scene.clerk ? 'clerk' : 'bear';
     // ばめんごとの BGM
-    const BGM = { title: 'title', version: 'title', zukan: 'title', caught: 'title', shop: 'shop', check: 'shop', store: 'shop', prep: 'shop', when: 'travel', travel: 'travel' };
+    const BGM = { title: 'title', version: 'title', zukan: 'title', caught: 'title', shop: 'shop', check: 'shop', store: 'shop', prep: 'shop', when: 'travel', travel: 'travel', cook: 'home' };
     if (name === 'fishing') Bgm.play(Trip.time === 'night' ? 'night' : 'sea');
     else if (BGM[name]) Bgm.play(BGM[name]);
     if (name !== 'fishing') Bgm.ambientOff();

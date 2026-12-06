@@ -354,7 +354,7 @@ button { font-family: inherit; font-weight: 800; color: inherit; cursor: pointer
 .tension .bar { flex: 1; height: 18px; background: #fff; border-radius: 999px; overflow: hidden; border: 3px solid #fff; box-shadow: 0 2px 0 rgba(0, 0, 0, .1); }
 .tension .fill { height: 100%; width: 0; background: #ffd54a; border-radius: 999px; transition: width .1s; }
 .tension .fill.danger { background: var(--red); }
-.tension .bar.flash { animation: shake .3s; }
+.tension .bar.strain { animation: shake .3s; }
 
 /* ── つれた ── */
 .caught { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; text-align: center; }
@@ -499,7 +499,7 @@ button { font-family: inherit; font-weight: 800; color: inherit; cursor: pointer
 .tzone { position: absolute; left: 70%; right: 0; top: 0; bottom: 0; background: #ffd6d6; }
 .tfill { position: relative; height: 100%; width: 0; background: var(--green); border-radius: 999px; }
 .tfill.danger { background: var(--red); }
-.tbar.flash { animation: shake .3s; }
+.tbar.strain { animation: shake .3s; }
 .dbar { overflow: visible; background: linear-gradient(90deg, #ffe9b3, #bfe6ff); }
 .d-fish, .d-me { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 20px; line-height: 1; }
 .d-me { left: 0; transform: translate(-30%, -50%); }
@@ -651,3 +651,54 @@ button { font-family: inherit; font-weight: 800; color: inherit; cursor: pointer
 @keyframes bigwave { from { transform: translateY(-8px) scaleY(1.6); } to { transform: translateY(8px) scaleY(.8); } }
 .stage-sea.windy .cloud { animation-duration: 6s !important; }
 .kemi-glow { filter: drop-shadow(0 0 6px #7dff8a); animation: pulse 1.2s infinite; }
+
+/* ── さわっちゃ ダメな さかな ── */
+.danger-tag { margin: 4px 0; padding: 6px 18px; border-radius: 999px; background: var(--red); color: #fff; font-size: clamp(18px, 2.8vw, 26px); animation: pulse .8s infinite; }
+.caught.danger .caught-fact { border: 3px solid var(--red); }
+.btn.wrong { text-decoration: line-through; }
+.zdanger { position: absolute; top: 4px; right: 6px; font-size: 20px; }
+@media (max-height: 500px) {
+  .caught.danger .caught-fact { display: none; }
+  .caught.danger .caught-fish { width: clamp(110px, 20vw, 170px); }
+  .danger-tag { font-size: 16px; padding: 2px 14px; }
+  .caught.danger .caught-name { font-size: 24px; }
+}
+
+/* ── おうちで りょうり ── */
+.stage-cook { background: linear-gradient(#fff4e0, #ffe6c2); }
+.cook-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 42%), 1fr)); gap: 10px; width: 100%; }
+.dish-grid { grid-template-columns: repeat(auto-fit, minmax(min(170px, 42%), 1fr)); max-width: 640px; margin: 0 auto; }
+.cook-fish .fish-svg { width: 100%; height: auto; }
+.cook { position: relative; width: 100%; height: 100%; }
+.cook-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.cook-step { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); width: 96%; justify-content: center; display: flex; gap: 4px; flex-wrap: wrap; font-size: clamp(11px, 1.6vw, 15px); }
+.cook-step span { background: rgba(255, 255, 255, .6); border-radius: 999px; padding: 2px 10px; opacity: .6; white-space: nowrap; }
+.cook-step span.done { background: #d8f5e6; opacity: 1; }
+.cook-step span.now { background: #fff; opacity: 1; box-shadow: 0 2px 0 rgba(0, 0, 0, .1); }
+.cook-gauge { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); width: min(420px, 80%); display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.cook-gauge[hidden] { display: none; }
+.cg-bar { position: relative; flex: 1; height: 22px; background: #fff; border-radius: 999px; border: 3px solid #fff; overflow: hidden; box-shadow: 0 2px 0 rgba(0, 0, 0, .1); }
+.cg-zone { position: absolute; left: 60%; width: 28%; top: 0; bottom: 0; background: #ffe58a; }
+.cook-gauge.plain .cg-zone { display: none; }
+.cg-fill { position: relative; height: 100%; width: 0; background: rgba(239, 140, 60, .75); border-radius: 999px; }
+.cook-gauge.plain .cg-fill { background: var(--green); }
+.cg-fill.over { background: rgba(120, 60, 20, .85); }
+.cg-lbl { order: -1; white-space: nowrap; }
+.soap { fill: #fff; stroke: #bfe6ff; stroke-width: 2; opacity: .9; animation: bubble .9s ease-out forwards; }
+.scale-chip { fill: #e6eef5; stroke: #aab8c4; stroke-width: 1; animation: chip .7s ease-out forwards; }
+@keyframes chip { to { transform: translate(var(--dx), -60px); opacity: 0; } }
+.chop { animation: chop .55s ease-in-out 3; transform-box: fill-box; transform-origin: center; }
+@keyframes chop { 50% { transform: translate(-200px, 40px) rotate(-30deg); } }
+.fire { animation: fire .4s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: bottom; }
+@keyframes fire { to { transform: scaleY(1.15); } }
+.steam { fill: #fff; opacity: .8; animation: steam 1.2s ease-out forwards; }
+@keyframes steam { to { transform: translateY(-80px); opacity: 0; } }
+#food.flip { animation: flip .8s ease-in-out; transform-box: fill-box; transform-origin: center; }
+@keyframes flip { 50% { transform: translateY(-90px) scaleY(-1); } }
+.bite { transition: opacity .3s; }
+.eat-hit { position: absolute; left: 15%; right: 15%; top: 40%; bottom: 5%; background: transparent; border: none; cursor: pointer; }
+@media (max-height: 500px) {
+  .cook-gauge { top: 38px; bottom: auto; }
+}
+.cook-n { position: absolute; top: 6px; right: 8px; background: var(--orange); color: #fff; border-radius: 999px; padding: 0 10px; font-size: 18px; }
+.zcard { position: relative; }
