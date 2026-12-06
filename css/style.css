@@ -354,7 +354,7 @@ button { font-family: inherit; font-weight: 800; color: inherit; cursor: pointer
 .tension .bar { flex: 1; height: 18px; background: #fff; border-radius: 999px; overflow: hidden; border: 3px solid #fff; box-shadow: 0 2px 0 rgba(0, 0, 0, .1); }
 .tension .fill { height: 100%; width: 0; background: #ffd54a; border-radius: 999px; transition: width .1s; }
 .tension .fill.danger { background: var(--red); }
-.tension .bar.flash { animation: shake .3s; }
+.tension .bar.strain { animation: shake .3s; }
 
 /* ── つれた ── */
 .caught { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px; text-align: center; }
@@ -499,7 +499,7 @@ button { font-family: inherit; font-weight: 800; color: inherit; cursor: pointer
 .tzone { position: absolute; left: 70%; right: 0; top: 0; bottom: 0; background: #ffd6d6; }
 .tfill { position: relative; height: 100%; width: 0; background: var(--green); border-radius: 999px; }
 .tfill.danger { background: var(--red); }
-.tbar.flash { animation: shake .3s; }
+.tbar.strain { animation: shake .3s; }
 .dbar { overflow: visible; background: linear-gradient(90deg, #ffe9b3, #bfe6ff); }
 .d-fish, .d-me { position: absolute; top: 50%; transform: translate(-50%, -50%); font-size: 20px; line-height: 1; }
 .d-me { left: 0; transform: translate(-30%, -50%); }

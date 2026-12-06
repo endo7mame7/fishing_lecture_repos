@@ -877,7 +877,7 @@ Scenes.fishing = {
         const c = good ? ev.good : ev.bad;
         if (good) { Sfx.good(); Shop.add(c.coin); fpText(`🪙 +${c.coin}`, 430, 150, 'big'); }
         else { Sfx.oops(); if (kind === 'wave') { fpSplash(14); flash('#bfe6ff'); } if (kind === 'thunder') lightning(); }
-        App.say(c.say + (good ? `\\nごほうびに ${c.coin}コイン!` : ''), good ? 'wow' : 'think');
+        App.say(c.say + (good ? `\nごほうびに ${c.coin}コイン!` : ''), good ? 'wow' : 'think');
         App.setControls();
         if (ev.after === 'home') {
           App.after(3500, () => App.go('title'));
@@ -1125,7 +1125,7 @@ Scenes.fishing = {
       if (s.tension > 85 && s.t - s.warnT > 2) {
         s.warnT = s.t;
         Sfx.strain();
-        s.ui.bar.classList.remove('flash'); void s.ui.bar.offsetWidth; s.ui.bar.classList.add('flash');
+        s.ui.bar.classList.remove('strain'); void s.ui.bar.offsetWidth; s.ui.bar.classList.add('strain');
         fpText('きれそう!', 430, 130, 'small');
       }
       s.bend = 0.1 + s.tension / 400 + (running ? 0.08 : 0);
